@@ -37,7 +37,7 @@ Live at https://orgreps.puddingtime.net (Cloudflare Worker `orgreps`, static ass
 - Domain: orgreps.puddingtime.net.
 - Favicon (`public/favicon.svg`, `public/apple-touch-icon.png`) and Open Graph image (`public/og.png`, 1200×630); `og:url` and `og:image` set.
 - Footer credits Mike Hall, MIT licence (`LICENSE`), and links the source repo.
-- NeatStats script in `<head>`. No `neatstats_verification` tag yet (Helix Reps has one); add it if NeatStats asks to verify the domain.
+- Registered with NeatStats: `<head>` loads its script and carries the domain verification tag (`neatstats_verification`); keep the tag, or NeatStats loses verification.
 
 ## Editing later
 
