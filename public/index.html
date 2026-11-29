@@ -1,0 +1,934 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Progressive drills and a guided tutorial for Org mode's default keys: outlines, folding, TODOs, lists, checkboxes and tables. Runs in the browser.">
+<meta property="og:title" content="Org Reps">
+<meta property="og:description" content="Progressive drills and a guided tutorial for Org mode's default keys: outlines, folding, TODOs, lists, checkboxes and tables. Runs in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://orgreps.puddingtime.net/">
+<meta property="og:image" content="https://orgreps.puddingtime.net/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Org Reps: keystroke drills for Org mode">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Org Reps</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: stage ladder on the left, one drill card on the right; the buffer, mode line and echo area are the hero. Warm paper and ink, after the GNU manuals. */
+:root{
+  --bg:#f5f1e8; --panel:#fffdf8; --panel2:#ece5d6; --fg:#2b2620; --muted:#6f6657; --line:#d9cfbb;
+  --accent:#7a3e9d; --accent-fg:#ffffff; --sel:#f3dc9a; --cur:#2b2620; --cur-fg:#fffdf8; --cur2:#8a7f6c;
+  --star:#a86a00; --ok:#2f6f3e; --evil:#b23a2a; --hit:#f4b6d9; --ml:#d9cfbb; --ml-fg:#2b2620;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#1f1b22; --panel:#2a2530; --panel2:#352f3c; --fg:#ece6dc; --muted:#a79e93; --line:#473f50;
+  --accent:#c9a0e8; --accent-fg:#1f1b22; --sel:#5b4a1e; --cur:#ece6dc; --cur-fg:#1f1b22; --cur2:#8f8799;
+  --star:#efba5d; --ok:#9fd8a8; --evil:#f79a8d; --hit:#8a2f66; --ml:#473f50; --ml-fg:#ece6dc; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#1f1b22; --panel:#2a2530; --panel2:#352f3c; --fg:#ece6dc; --muted:#a79e93; --line:#473f50;
+  --accent:#c9a0e8; --accent-fg:#1f1b22; --sel:#5b4a1e; --cur:#ece6dc; --cur-fg:#1f1b22; --cur2:#8f8799;
+  --star:#efba5d; --ok:#9fd8a8; --evil:#f79a8d; --hit:#8a2f66; --ml:#473f50; --ml-fg:#ece6dc; color-scheme:dark }
+
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding-block:28px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:20px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,#card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+kbd{font-family:var(--mono);font-size:.86em;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
+
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-size:26px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sub{margin:2px 0 0;color:var(--muted)}
+.stats{display:flex;gap:18px;align-items:baseline;font-variant-numeric:tabular-nums}
+.stats b{font-weight:600}
+.stats .st{color:var(--star)}
+.modes{display:flex;gap:6px}
+.modes button{background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 14px}
+.modes button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+
+.grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+#stages{display:flex;flex-direction:column;gap:6px}
+.stage{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid transparent;border-radius:8px}
+.stage.on{background:var(--panel);border-color:var(--line)}
+.stage.locked{opacity:.5}
+.stage-h{display:flex;justify-content:space-between;gap:8px;background:none;border:0;padding:0;text-align:left;font-weight:500;width:100%}
+.stage-h span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:400}
+.dots{display:flex;flex-wrap:wrap;gap:4px}
+.dot{width:18px;height:18px;border-radius:4px;border:1px solid var(--line);background:transparent;padding:0;font-size:10px;line-height:16px;color:var(--star)}
+.dot.s1,.dot.s2,.dot.s3{background:var(--panel2)}
+.dot.here{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.lockmsg{font-size:12px;color:var(--muted)}
+
+#card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.eyebrow{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.task{font-size:20px;font-weight:500;margin:0;text-wrap:balance}
+.chips{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px}
+.chip{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chip.vim .lab{color:var(--muted)}
+.chip.hx .lab{color:var(--ok);font-weight:600}
+.link.doc{margin-left:auto;font-size:13px}
+.next .link.doc{margin-left:0}
+.link{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:640px){.panes{grid-template-columns:minmax(0,1fr)}}
+.pane{min-width:0;display:flex;flex-direction:column;gap:6px}
+.pane h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.buf{font-family:var(--mono);font-size:17px;line-height:1.65;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;min-height:5.2em}
+.buf .ln{white-space:pre}
+.buf span.sel{background:var(--sel)}
+.buf span.cur{background:var(--cur);color:var(--cur-fg)}
+.buf span.cur2{background:var(--cur2);color:var(--cur-fg)}
+.buf span.ibar{box-shadow:inset 2px 0 0 var(--cur)}
+.buf.goal{opacity:.92}
+.statusline{font-family:var(--mono);font-size:13px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.modetag{background:var(--accent);color:var(--accent-fg);padding:0 8px;border-radius:3px;font-weight:600}
+.statusline .pend{color:var(--accent);min-width:3ch}
+.statusline .right{margin-left:auto;color:var(--muted)}
+.statusline .over{color:var(--evil)}
+.tape{display:flex;flex-wrap:wrap;gap:4px;min-height:26px;align-items:center}
+.tape .none{color:var(--muted);font-size:13px}
+.recall{font-family:var(--mono);font-size:22px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:26px 14px;text-align:center;min-height:1.6em;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.recall .none{color:var(--muted);font-size:15px;font-family:var(--sans)}
+.recall.miss{border-color:var(--evil)}
+.result{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+.result .stars{color:var(--star);font-size:20px;letter-spacing:2px}
+.result .head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-variant-numeric:tabular-nums}
+.result .why{margin:0;max-width:65ch}
+.result .next{color:var(--muted);font-size:13px}
+.flash{color:var(--ok);font-size:13px;min-height:1.5em}
+.focus-hint{font-size:13px;color:var(--evil)}
+#card:focus .focus-hint,#card:focus-within .focus-hint{visibility:hidden}
+.say{max-width:68ch;font-size:16px}
+.say p{margin:0 0 .6em}
+.say p:last-child{margin-bottom:0}
+.say code{font-family:var(--mono);background:var(--sel);padding:0 4px;border-radius:3px}
+.say.after{border-left:3px solid var(--ok);padding-left:12px}
+.say .tw{overflow-x:auto;margin-top:10px}
+.say table{border-collapse:collapse;font-size:14px}
+.say th,.say td{text-align:left;padding:5px 18px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.say th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mn{margin:0;max-width:65ch}
+.mn b{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-right:6px}
+.prompt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.prompt .lab{color:var(--muted);font-size:13px;margin-right:4px}
+.prompt kbd{font-size:15px;padding:3px 9px}
+.prompt kbd.hit{opacity:.45}
+.prompt kbd.nextk{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.prompt .misskey{color:var(--evil);font-size:13px;margin-left:6px}
+.stage .ok{color:var(--ok)}
+.big{font-size:40px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+footer{color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:10px}
+footer .frow{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+footer .sp{margin-left:auto;display:flex;gap:14px}
+footer .fine{font-size:12px;border-top:1px solid var(--line);padding-top:10px}
+@media (max-width:600px){footer .sp{margin-left:0}}
+@media (prefers-reduced-motion:no-preference){.result{animation:pop .18s ease-out}@keyframes pop{from{transform:translateY(4px);opacity:.4}to{transform:none;opacity:1}}}
+.buf span.hit{background:var(--hit)}
+.buf{border-radius:6px 6px 0 0;border-bottom:0}
+.buf.goal{border-radius:6px;border-bottom:1px solid var(--line)}
+.modeline{font-family:var(--mono);font-size:13px;background:var(--ml);color:var(--ml-fg);padding:2px 14px;display:flex;gap:10px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.modeline .right{margin-left:auto}
+.modeline .over{color:var(--evil)}
+.echo{font-family:var(--mono);font-size:13px;padding:3px 14px;border:1px solid var(--line);border-top:0;border-radius:0 0 6px 6px;background:var(--bg);min-height:1.5em;white-space:pre-wrap;overflow-wrap:anywhere}
+.pane{gap:0}
+.pane h3{margin-bottom:6px}
+.buf span.h1{color:var(--accent);font-weight:600}
+.buf span.h2{color:var(--ok);font-weight:600}
+.buf span.h3{color:var(--star);font-weight:600}
+.buf span.ell{color:var(--muted)}
+.buf span.cur.h1,.buf span.cur.h2,.buf span.cur.h3{color:var(--cur-fg)}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Org Reps</h1>
+      <p class="sub">Org mode's default keys for outlines, tasks, lists and tables. Needs a hardware keyboard.</p>
+    </div>
+    <div class="stats"><span id="rank"></span><span class="st" id="starcount"></span></div>
+  </header>
+  <div class="modes">
+    <button id="mTut" aria-pressed="false">Tutorial</button>
+    <button id="mLadder" aria-pressed="true">Ladder</button>
+    <button id="mSprint" aria-pressed="false">Sprint · 60s</button>
+  </div>
+  <div class="grid">
+    <nav id="stages" aria-label="Stages"></nav>
+    <div class="col">
+    <main id="card" tabindex="0" aria-label="Drill"></main>
+    </div>
+  </div>
+  <footer>
+    <div class="frow"><span><kbd>ESC</kbd> three times: retry / skip</span><span><kbd>RET</kbd> next, once solved</span>
+    <span class="sp"><button class="link" id="unlock"></button><button class="link" id="wipe">Reset progress</button></span></div>
+    <div class="frow"><span><kbd>C-</kbd> is Control. <kbd>M-</kbd> is Meta: Option on a Mac, Alt elsewhere, or press <kbd>ESC</kbd> and then the key.</span>
+    <span>Arrow chords are written out: <kbd>M-right</kbd> is Meta and the right arrow, <kbd>S-TAB</kbd> is Shift-TAB, <kbd>M-S-RET</kbd> is Meta-Shift-Return.</span>
+    <span>On Windows and Linux the browser keeps Ctrl-w, Ctrl-n and Ctrl-t for itself. Links are shown in full here; Org normally displays only their description.</span></div>
+    <div class="frow fine"><span>Key bindings are Org's defaults, checked against its source. Details are in the <a class="link" href="https://orgmode.org/manual/" target="_blank" rel="noopener">Org manual</a>. Not affiliated with the Org project.</span><span>© 2026 Mike Hall · MIT licence · <a class="link" href="https://github.com/pdxmph/orgreps" target="_blank" rel="noopener">Source</a></span></div>
+  </footer>
+</div>
+
+<script>
+/*ENGINE-START*/
+const ML='⟦',MR='⟧',MK='⟪';
+function parse(src){let text='',pt=null,end=null,mark=null;for(const ch of src){if(ch===ML)pt=text.length;else if(ch===MR)end=text.length;else if(ch===MK)mark=text.length;else text+=ch;}return{text,pt:pt==null?0:pt,end,mark};}
+function lineStart(t,i){return i<=0?0:t.lastIndexOf('\n',i-1)+1;}
+function lineEnd(t,i){const j=t.indexOf('\n',i);return j<0?t.length:j;}
+const isWord=c=>c!==undefined&&/[A-Za-z0-9]/.test(c);
+function fwdWord(t,p){const n=t.length;while(p<n&&!isWord(t[p]))p++;while(p<n&&isWord(t[p]))p++;return p;}
+function backWord(t,p){while(p>0&&!isWord(t[p-1]))p--;while(p>0&&isWord(t[p-1]))p--;return p;}
+function isBlank(t,ls){return ls>=t.length||/^[ \t]*$/.test(t.slice(ls,lineEnd(t,ls)));}
+function fwdPara(t,p){const n=t.length;let ls=lineStart(t,p);
+  while(isBlank(t,ls)){const le=lineEnd(t,ls);if(le>=n)return n;ls=le+1;}
+  for(;;){const le=lineEnd(t,ls);if(le>=n)return n;ls=le+1;if(ls>=n)return n;if(isBlank(t,ls))return ls;}}
+function backPara(t,p){let ls=lineStart(t,p);if(ls===p&&p>0)ls=lineStart(t,p-1);
+  while(isBlank(t,ls)&&ls>0)ls=lineStart(t,ls-1);
+  while(ls>0){const prev=lineStart(t,ls-1);if(isBlank(t,prev))return prev;ls=prev;}
+  return 0;}
+function sentEndAt(t,i){if(!/[.?!]/.test(t[i]))return -1;let j=i+1;while(/[)\]"']/.test(t[j]||''))j++;
+  return(j>=t.length||t[j]==='\n'||(t[j]===' '&&t[j+1]===' '))?j:-1;}
+function fwdSent(t,p){const n=t.length;let q=p;while(q<n&&/\s/.test(t[q]))q++;
+  for(let i=q;i<n;i++){const e=sentEndAt(t,i);if(e>=0)return e;if(t[i]==='\n'&&(i+1>=n||t[i+1]==='\n'))return i;}
+  return n;}
+function backSent(t,p){let q=p;while(q>0&&/\s/.test(t[q-1]))q--;
+  const skip=i=>{while(i<t.length&&/\s/.test(t[i]))i++;return i;};
+  let i=q-1;if(i>=0&&sentEndAt(t,i)>=0)i--;else if(i>=1&&/[)\]"']/.test(t[i]))i-=2;
+  for(;i>=0;i--){if(sentEndAt(t,i)>=0)return skip(sentEndAt(t,i));if(t[i]==='\n'&&(i===0||t[i-1]==='\n'))return i+1;}
+  return 0;}
+function newState(text,pt,mark,mode){return{text,pt,mark:mark==null?null:mark,active:mark!=null,mode:mode||'text',ring:[],ringIdx:0,last:'',cur:'',yank:null,arg:null,pending:null,mini:null,isearch:null,qr:null,rigid:false,undo:[],redo:[],goal:null,macro:{rec:false,keys:[],last:null},replay:false,err:false,msg:'',keys:0,lastSearch:'',inCmd:false,dirty:false,folds:[],gs:'',cyc:null,tfresh:false,fresh:false};}
+function begin(E){if(!E.inCmd){E.undo.push({text:E.text,pt:E.pt,mark:E.mark,folds:E.folds.map(f=>({...f}))});E.redo=[];E.inCmd=true;}E.dirty=true;}
+function edit(E,from,to,str){begin(E);E.text=E.text.slice(0,from)+str+E.text.slice(to);const d=str.length-(to-from);
+  if(E.mark!=null){if(E.mark>=to)E.mark+=d;else if(E.mark>from)E.mark=from;}E.active=false;
+  if(E.folds.length)E.folds=E.folds.filter(f=>!(f.pos>from&&f.pos<to)).map(f=>f.pos>=to&&!(from===to&&f.pos===from&&str[str.length-1]!=='\n')?{...f,pos:f.pos+d}:f);}
+function mapPos(p,eds){let d=0;for(const e of eds){if(p>=e.to)d+=e.text.length-(e.to-e.from);else if(p>=e.from)return e.from+d;else break;}return p+d;}
+function multi(E,eds,keep){if(!eds.length)return;begin(E);let out='',last=0;for(const e of eds){out+=E.text.slice(last,e.from)+e.text;last=e.to;}out+=E.text.slice(last);
+  if(E.folds.length)E.folds=E.folds.map(f=>({...f,pos:f.pos+eds.filter(e=>e.from<f.pos).reduce((a,e)=>a+e.text.length-(e.to-e.from),0)}));
+  E.text=out;E.pt=mapPos(E.pt,eds);if(E.mark!=null)E.mark=mapPos(E.mark,eds);if(!keep)E.active=false;}
+function kill(E,from,to,dir){if(to<=from){E.err=true;return;}const s=E.text.slice(from,to);
+  if(E.last==='kill'&&E.ring.length)E.ring[0]=dir<0?s+E.ring[0]:E.ring[0]+s;else E.ring.unshift(s);
+  E.ringIdx=0;edit(E,from,to,'');E.pt=from;E.cur='kill';}
+function vline(E,n){const t=E.text,L=t.length;const col=(E.last==='line'&&E.goal!=null)?E.goal:E.pt-lineStart(t,E.pt);
+  for(let i=0;i<Math.abs(n);i++){if(n>0){const le=lineEnd(t,E.pt);if(le>=L){E.err=true;break;}const ns=le+1;E.pt=ns+Math.min(col,lineEnd(t,ns)-ns);}
+    else{const ls=lineStart(t,E.pt);if(ls===0){E.err=true;break;}const ps=lineStart(t,ls-1);E.pt=ps+Math.min(col,ls-1-ps);}}
+  if(E.folds.length){const H=hiddenMap(E);let g=0;while(H.hid.has(lineStart(t,E.pt))&&g++<500){if(n>0){const le=lineEnd(t,E.pt);if(le>=L){E.pt=lineEnd(t,headVisible(E,H,E.pt));break;}const ns=le+1;E.pt=ns+Math.min(col,lineEnd(t,ns)-ns);}else{const ls=lineStart(t,E.pt);if(ls===0)break;const ps=lineStart(t,ls-1);E.pt=ps+Math.min(col,ls-1-ps);}}}
+  E.goal=col;E.cur='line';}
+function regionLines(t,a,b){const out=[];let ls=lineStart(t,a);for(;;){out.push(ls);const le=lineEnd(t,ls);if(le>=t.length)break;ls=le+1;if(ls>=b)break;}return out;}
+function shift(E,d,keep){if(E.mark==null){E.err=true;return;}const t=E.text,a=Math.min(E.pt,E.mark),b=Math.max(E.pt,E.mark),eds=[];
+  for(const ls of regionLines(t,a,b)){if(isBlank(t,ls))continue;if(d>0)eds.push({from:ls,to:ls,text:' '.repeat(d)});else{let k=0;while(k<-d&&t[ls+k]===' ')k++;if(k)eds.push({from:ls,to:ls+k,text:''});}}
+  E.inCmd=false;multi(E,eds,keep);}
+function commentLines(E,a,b){if(E.mode!=='yaml'&&E.mode!=='org'){E.err=true;E.msg='No comment syntax is defined';return false;}
+  const t=E.text,ls=regionLines(t,a,b).filter(s=>!isBlank(t,s));if(!ls.length)return false;
+  const ind=s=>{let q=s;while(t[q]===' '||t[q]==='\t')q++;return q;};let eds;
+  if(ls.every(s=>t[ind(s)]==='#'))eds=ls.map(s=>{const q=ind(s);return{from:q,to:q+(t[q+1]===' '?2:1),text:''};});
+  else{const m=Math.min(...ls.map(s=>ind(s)-s));eds=ls.map(s=>({from:s+m,to:s+m,text:'# '}));}
+  multi(E,eds);return true;}
+function rectOp(E,str){if(E.mark==null){E.err=true;return;}const t=E.text,a=Math.min(E.pt,E.mark),b=Math.max(E.pt,E.mark);
+  const c1=a-lineStart(t,a),c2=b-lineStart(t,b),lo=Math.min(c1,c2),hi=Math.max(c1,c2),eds=[];const last=lineStart(t,b);
+  for(let ls=lineStart(t,a);;){const le=lineEnd(t,ls),len=le-ls;
+    if(str==null){if(len>lo)eds.push({from:ls+lo,to:ls+Math.min(hi,len),text:''});}
+    else eds.push({from:ls+Math.min(lo,len),to:ls+Math.min(hi,len),text:(len<lo?' '.repeat(lo-len):'')+str});
+    if(ls>=last||le>=t.length)break;ls=le+1;}
+  multi(E,eds);}
+function fill(E){const t=E.text,p=E.pt,L=t.length;let ls=lineStart(t,p);if(isBlank(t,ls)){E.err=true;return;}
+  let a=ls;while(a>0&&!isBlank(t,lineStart(t,a-1)))a=lineStart(t,a-1);
+  let b=lineEnd(t,ls);while(b<L){const ns=b+1;if(ns>=L||isBlank(t,ns))break;b=lineEnd(t,ns);}
+  const para=t.slice(a,b),words=para.split(/\s+/).filter(Boolean),lines=[];let cur='';
+  for(const w of words){if(cur&&cur.length+1+w.length>70){lines.push(cur);cur=w;}else cur=cur?cur+' '+w:w;}
+  if(cur)lines.push(cur);const out=lines.join('\n');if(out===para)return;
+  let cnt=t.slice(a,p).replace(/\s/g,'').length,q=0;while(q<out.length&&cnt>0){if(!/\s/.test(out[q]))cnt--;q++;}
+  edit(E,a,b,out);E.pt=a+q;}
+function caseWord(E,n,fn){const t=E.text;if(n<0){let s=E.pt;for(let i=0;i<-n;i++)s=backWord(t,s);const p=E.pt;edit(E,s,p,fn(t.slice(s,p)));E.pt=p;}
+  else{let e=E.pt;for(let i=0;i<n;i++)e=fwdWord(t,e);if(e===E.pt){E.err=true;return;}const p=E.pt;edit(E,p,e,fn(t.slice(p,e)));E.pt=e;}}
+const capit=s=>s.toLowerCase().replace(/[a-z0-9]+/g,w=>w[0].toUpperCase()+w.slice(1));
+const PAIR={'(':')','[':']','{':'}'},CLOSE={')':'(',']':'[','}':'{'};
+function upList(t,p){let d=0;for(let i=p-1;i>=0;i--){if(CLOSE[t[i]])d++;else if(PAIR[t[i]]){if(d===0)return i;d--;}}return -1;}
+function fwdSexp(t,p){const n=t.length;while(p<n&&/\s/.test(t[p]))p++;if(p>=n)return -1;
+  if(PAIR[t[p]]){let d=0;for(let i=p;i<n;i++){if(PAIR[t[i]])d++;else if(CLOSE[t[i]]){d--;if(d===0)return i+1;}}return -1;}
+  if(CLOSE[t[p]])return -1;let q=p;while(q<n&&!/[\s()[\]{}]/.test(t[q]))q++;return q;}
+function isFind(E,from,dir,str){if(!str)return -1;const fold=str===str.toLowerCase(),hay=fold?E.text.toLowerCase():E.text;
+  if(dir>0)return hay.indexOf(str,from);const f=from-str.length;return f<0?-1:hay.lastIndexOf(str,f);}
+function isExit(E){const I=E.isearch;E.lastSearch=I.str||E.lastSearch;E.isearch=null;if(E.pt!==I.origin&&!E.active)E.mark=I.origin;}
+function isearchKey(E,k){const I=E.isearch,L=E.text.length;
+  const upd=i=>{if(i<0){I.fail=true;E.err=true;}else{I.fail=false;I.ms=[i,i+I.str.length];E.pt=I.dir>0?I.ms[1]:I.ms[0];}};
+  if(k==='C-s'||k==='C-r'){const d=k==='C-s'?1:-1;
+    if(!I.str){I.dir=d;I.str=E.lastSearch;if(I.str)upd(isFind(E,E.pt,d,I.str));return true;}
+    if(d!==I.dir){I.dir=d;if(I.ms&&!I.fail){E.pt=d>0?I.ms[1]:I.ms[0];return true;}}
+    if(I.fail)upd(isFind(E,d>0?0:L,d,I.str));else upd(isFind(E,d>0?E.pt:(I.ms?I.ms[0]:E.pt),d,I.str));return true;}
+  if(k==='RET'){isExit(E);return true;}
+  if(k==='DEL'){I.str=I.str.slice(0,-1);I.ms=null;I.fail=false;E.pt=I.origin;if(I.str)upd(isFind(E,I.origin,I.dir,I.str));return true;}
+  const ch=k==='SPC'?' ':k;
+  if(ch.length===1){I.str+=ch;if(I.dir>0)upd(isFind(E,I.ms?I.ms[0]:I.origin,1,I.str));else upd(isFind(E,I.ms?Math.min(L,I.ms[0]+I.str.length):I.origin,-1,I.str));return true;}
+  isExit(E);return false;}
+function qrNext(E){const Q=E.qr,fold=Q.from===Q.from.toLowerCase(),hay=fold?E.text.toLowerCase():E.text,i=hay.indexOf(Q.from,Q.pos);
+  if(i<0||(Q.end!=null&&i+Q.from.length>Q.end)){E.msg='Replaced '+Q.count+' occurrence'+(Q.count===1?'':'s');E.qr=null;return false;}
+  Q.ms=[i,i+Q.from.length];E.pt=Q.ms[1];return true;}
+function qrRep(E){const Q=E.qr,m=E.text.slice(Q.ms[0],Q.ms[1]);let r=Q.to;
+  if(Q.from===Q.from.toLowerCase()&&r===r.toLowerCase()&&r){if(m.length>1&&m===m.toUpperCase()&&/[A-Z]/.test(m))r=r.toUpperCase();else if(/^[A-Z]/.test(m))r=r[0].toUpperCase()+r.slice(1);}
+  edit(E,Q.ms[0],Q.ms[1],r);Q.pos=Q.ms[0]+r.length;if(Q.end!=null)Q.end+=r.length-(Q.ms[1]-Q.ms[0]);Q.count++;E.pt=Q.pos;}
+function qrStart(E,from,to,all){if(!from){E.err=true;return;}const act=E.active&&E.mark!=null;
+  E.qr={from,to,pos:act?Math.min(E.pt,E.mark):E.pt,end:act?Math.max(E.pt,E.mark):null,count:0};if(!act)E.mark=E.pt;E.active=false;
+  if(!qrNext(E))return;if(all){do qrRep(E);while(qrNext(E));}}
+function qrKey(E,k){E.inCmd=false;const Q=E.qr,fin=()=>{E.msg='Replaced '+Q.count+' occurrence'+(Q.count===1?'':'s');E.qr=null;};
+  if(k==='y'||k==='SPC'){qrRep(E);qrNext(E);}
+  else if(k==='n'||k==='DEL'){Q.pos=Q.ms[1];qrNext(E);}
+  else if(k==='!'){do qrRep(E);while(qrNext(E));}
+  else if(k==='.'){qrRep(E);fin();}
+  else fin();}
+function ask(E,prompt,done){E.mini={prompt,buf:'',done};}
+function linesOp(E,re,keep){let rx;try{rx=new RegExp(re);}catch(e){E.err=true;return;}const t=E.text,act=E.active&&E.mark!=null;
+  const a=act?Math.min(E.pt,E.mark):E.pt,b=act?Math.max(E.pt,E.mark):t.length,eds=[];
+  for(let ls=lineStart(t,a);ls<t.length&&ls<=b;){const le=lineEnd(t,ls);if(ls===b&&act)break;if(rx.test(t.slice(ls,le))!==keep)eds.push({from:ls,to:Math.min(t.length,le+1),text:''});if(le>=t.length)break;ls=le+1;}
+  multi(E,eds);if(E.text.endsWith('\n')&&!t.endsWith('\n')&&eds.length&&eds[eds.length-1].to>=t.length){E.text=E.text.slice(0,-1);E.pt=Math.min(E.pt,E.text.length);}}
+function mx(E,name){E.inCmd=false;
+  if(name==='flush-lines')ask(E,'Flush lines containing match for regexp: ',r=>linesOp(E,r,false));
+  else if(name==='keep-lines')ask(E,'Keep lines containing match for regexp: ',r=>linesOp(E,r,true));
+  else if(name==='replace-string')ask(E,'Replace string: ',f=>ask(E,'Replace string '+f+' with: ',to=>{qrStart(E,f,to,true);}));
+  else if(name==='sort-lines'){if(E.mark==null){E.err=true;return;}const t=E.text,a=Math.min(E.pt,E.mark),b=Math.max(E.pt,E.mark),s=lineStart(t,a);
+    let e=b;if(e>s&&t[e-1]==='\n')e--;else e=lineEnd(t,e);const out=t.slice(s,e).split('\n').sort().join('\n');if(out!==t.slice(s,e)){const p=E.pt;edit(E,s,e,out);E.pt=Math.min(p,E.text.length);}E.active=false;}
+  else if(name==='delete-trailing-whitespace'){const eds=[];const rx=/[ \t]+$/gm;let m;while((m=rx.exec(E.text)))eds.push({from:m.index,to:m.index+m[0].length,text:''});multi(E,eds);}
+  else if(name==='fill-paragraph')fill(E);
+  else{E.err=true;E.msg=name+' [No match]';}}
+function miniKey(E,k){const M=E.mini;
+  if(M.chr){E.mini=null;const ch=k==='SPC'?' ':k;if(ch.length!==1){E.err=true;return;}E.inCmd=false;M.chr(ch);E.last='';return;}
+  if(M.zap){E.mini=null;const ch=k==='SPC'?' ':k;if(ch.length!==1){E.err=true;return;}const i=E.text.indexOf(ch,E.pt);if(i<0){E.err=true;E.msg='Search failed: '+ch;return;}E.inCmd=false;kill(E,E.pt,i+1,1);E.last='kill';E.cur='';return;}
+  if(k==='DEL'){M.buf=M.buf.slice(0,-1);return;}
+  if(k==='SPC'){M.buf+=' ';return;}
+  if(k.length===1){M.buf+=k;return;}
+  if(k!=='RET')return;
+  E.mini=null;E.inCmd=false;M.done(M.buf);E.last='';}
+function callMacro(E,n,has){const M=E.macro;if(!M.last||!M.last.length){E.err=true;E.msg='No kbd macro has been defined';return;}
+  const times=has?(n===0?200:Math.max(0,n)):1,was=E.replay;E.replay=true;let stop=false;
+  for(let i=0;i<times&&!stop;i++)for(const k of M.last){feed(E,k);if(E.err){stop=true;break;}}
+  E.replay=was;E.err=false;}
+const PREFIX=new Set(['C-x','C-x r','M-g','C-h','C-c','C-c C-x','C-x n']);
+function metaOf(k){if(k==='DEL'||k==='SPC'||k==='RET')return'M-'+k;if(k.length===1)return'M-'+k;if(/^C-.$/.test(k))return'C-M-'+k[2];return null;}
+function feed(E,k){
+  if(!E.replay){E.keys++;if(E.macro.rec)E.macro.keys.push(k);}
+  E.msg='';E.err=false;
+  if(k==='C-g'){if(E.isearch){E.pt=E.isearch.origin;E.isearch=null;}E.mini=null;E.qr=null;E.pending=null;E.arg=null;E.rigid=false;E.active=false;E.macro.rec=false;E.last='';E.msg='Quit';E.err=true;return;}
+  if(E.mini)return miniKey(E,k);
+  if(E.isearch&&isearchKey(E,k))return;
+  if(E.qr)return qrKey(E,k);
+  if(E.rigid){if(k==='left'||k==='right'){shift(E,k==='right'?1:-1,true);return;}E.rigid=false;}
+  if(E.pending==='ESC'){E.pending=null;if(k==='ESC')return;k=metaOf(k);if(!k)return;}
+  else if(k==='ESC'&&!E.pending){E.pending='ESC';return;}
+  let s=k;if(E.pending){s=E.pending+' '+k;E.pending=null;}
+  if(PREFIX.has(s)){E.pending=s;return;}
+  if(s==='C-u'){if(E.arg&&!E.arg.raw&&!E.arg.neg&&!E.arg.done)E.arg.mult*=4;else if(E.arg)E.arg.done=true;else E.arg={raw:'',neg:false,mult:4};return;}
+  let m=/^(?:M|C|C-M)-(\d)$/.exec(s);
+  if(m){if(!E.arg||E.arg.done)E.arg={raw:'',neg:false,mult:1};E.arg.raw+=m[1];return;}
+  if(s==='M--'||s==='C--'){E.arg={raw:'',neg:true,mult:1};return;}
+  if(E.arg&&!E.arg.done){if(/^\d$/.test(s)){E.arg.raw+=s;return;}if(s==='-'&&!E.arg.raw&&!E.arg.neg){E.arg.neg=true;return;}}
+  const A=E.arg;E.arg=null;const has=!!A,n=!A?1:A.raw?parseInt(A.raw,10)*(A.neg?-1:1):A.neg?-1:A.mult;
+  E.cur='';E.inCmd=false;run(E,s,n,has);E.last=E.cur;
+}
+function run(E,s,n,has){E.fresh=E.tfresh;E.tfresh=false;if(E.mode==='org'&&orgRun(E,s,n,has))return;const t=E.text,L=t.length,p=E.pt;
+  const rep=f=>{for(let i=0;i<Math.abs(n);i++){const q=f(E.pt);if(q===E.pt){E.err=true;break;}E.pt=q;}};
+  const region=()=>E.mark==null?null:[Math.min(p,E.mark),Math.max(p,E.mark)];
+  switch(s){
+  case'C-f':case'right':rep(q=>Math.min(L,q+1));break;
+  case'C-b':case'left':rep(q=>Math.max(0,q-1));break;
+  case'C-n':case'down':vline(E,n);break;
+  case'C-p':case'up':vline(E,-n);break;
+  case'C-a':E.pt=lineStart(t,p);break;
+  case'C-e':E.pt=lineEnd(t,p);break;
+  case'M-m':{let q=lineStart(t,p);while(t[q]===' '||t[q]==='\t')q++;E.pt=q;break;}
+  case'M-f':rep(q=>fwdWord(t,q));break;
+  case'M-b':rep(q=>backWord(t,q));break;
+  case'M-e':rep(q=>fwdSent(t,q));break;
+  case'M-a':rep(q=>backSent(t,q));break;
+  case'M-}':rep(q=>fwdPara(t,q));break;
+  case'M-{':rep(q=>backPara(t,q));break;
+  case'M-<':if(!E.active)E.mark=p;E.pt=0;break;
+  case'M->':if(!E.active)E.mark=p;E.pt=L;break;
+  case'C-M-u':{const i=upList(t,p);if(i<0)E.err=true;else E.pt=i;break;}
+  case'C-M-f':{const e=fwdSexp(t,p);if(e<0)E.err=true;else E.pt=e;break;}
+  case'C-M-k':{const e=fwdSexp(t,p);if(e<0)E.err=true;else kill(E,p,e,1);break;}
+  case'RET':edit(E,p,p,'\n'.repeat(Math.max(1,n)));E.pt=p+Math.max(1,n);break;
+  case'C-o':edit(E,p,p,'\n'.repeat(Math.max(1,n)));E.pt=p;break;
+  case'DEL':if(E.active&&E.mark!=null&&E.mark!==p){const[a,b]=region();edit(E,a,b,'');E.pt=a;}else if(p>0){const a=Math.max(0,p-Math.max(1,n));edit(E,a,p,'');E.pt=a;}else E.err=true;break;
+  case'C-d':if(p<L)edit(E,p,Math.min(L,p+Math.max(1,n)),'');else E.err=true;break;
+  case'M-d':{let e=p;for(let i=0;i<Math.max(1,n);i++)e=fwdWord(t,e);kill(E,p,e,1);break;}
+  case'M-DEL':{let a=p;for(let i=0;i<Math.max(1,n);i++)a=backWord(t,a);kill(E,a,p,-1);break;}
+  case'C-k':{if(has&&n>0){let q=p;for(let i=0;i<n;i++)q=Math.min(L,lineEnd(t,q)+1);kill(E,p,q,1);}
+    else if(has&&n===0)kill(E,lineStart(t,p),p,-1);
+    else{const le=lineEnd(t,p);if(/^[ \t]*$/.test(t.slice(p,le)))kill(E,p,Math.min(L,le+1),1);else kill(E,p,le,1);}break;}
+  case'C-S-backspace':{const ls=lineStart(t,p);kill(E,ls,Math.min(L,lineEnd(t,p)+1),1);break;}
+  case'M-k':kill(E,p,fwdSent(t,p),1);break;
+  case'M-z':E.mini={prompt:'Zap to char: ',buf:'',zap:true};break;
+  case'C-w':{const r=region();if(!r)E.err=true;else kill(E,r[0],r[1],1);break;}
+  case'M-w':{const r=region();if(!r||r[0]===r[1])E.err=true;else{E.ring.unshift(t.slice(r[0],r[1]));E.ringIdx=0;E.active=false;}break;}
+  case'C-y':{if(!E.ring.length){E.err=true;E.msg='Kill ring is empty';break;}const str=E.ring[0];E.ringIdx=0;edit(E,p,p,str);E.mark=p;E.pt=p+str.length;E.yank=[p,E.pt];E.cur='yank';break;}
+  case'M-y':{if(E.last!=='yank'||!E.ring.length){E.err=true;break;}E.ringIdx=(E.ringIdx+1)%E.ring.length;const str=E.ring[E.ringIdx];edit(E,E.yank[0],E.yank[1],str);E.mark=E.yank[0];E.pt=E.yank[0]+str.length;E.yank=[E.yank[0],E.pt];E.cur='yank';break;}
+  case'C-SPC':case'C-@':if(E.last==='setmark'&&E.active&&E.mark===p){E.active=false;E.msg='Mark deactivated';}else{E.mark=p;E.active=true;E.msg='Mark set';}E.cur='setmark';break;
+  case'C-x C-x':if(E.mark==null)E.err=true;else{E.pt=E.mark;E.mark=p;E.active=true;}break;
+  case'M-h':{const mk=fwdPara(t,p);E.mark=mk;E.pt=backPara(t,mk);E.active=true;break;}
+  case'C-x h':E.mark=L;E.pt=0;E.active=true;break;
+  case'M-@':{const base=(E.last==='markword'&&E.active)?E.mark:p;E.mark=fwdWord(t,base);E.active=true;E.cur='markword';break;}
+  case'C-/':case'C-_':case'C-x u':if(!E.undo.length){E.err=true;E.msg='No further undo information';}else{E.redo.push({text:E.text,pt:E.pt,mark:E.mark,folds:E.folds});const u=E.undo.pop();E.text=u.text;E.pt=u.pt;E.mark=u.mark;E.folds=u.folds||[];E.active=false;E.msg='Undo';}break;
+  case'C-?':case'C-M-_':if(!E.redo.length){E.err=true;E.msg='No further redo information';}else{E.undo.push({text:E.text,pt:E.pt,mark:E.mark,folds:E.folds});const u=E.redo.pop();E.text=u.text;E.pt=u.pt;E.mark=u.mark;E.folds=u.folds||[];E.active=false;E.msg='Redo';}break;
+  case'C-t':{if(p===0){E.err=true;break;}let a=p;if(p>=L||t[p]==='\n')a=p-1;if(a<1){E.err=true;break;}edit(E,a-1,a+1,t[a]+t[a-1]);E.pt=a+1;break;}
+  case'M-t':{const bs=backWord(t,p),ae=fwdWord(t,bs),e2=fwdWord(t,ae),s2=backWord(t,e2);if(s2<=bs||s2<ae){E.err=true;break;}edit(E,bs,e2,t.slice(s2,e2)+t.slice(ae,s2)+t.slice(bs,ae));E.pt=e2;break;}
+  case'C-x C-t':{const ls=lineStart(t,p);if(ls===0){E.err=true;break;}const ps=lineStart(t,ls-1),le=lineEnd(t,p);edit(E,ps,le,t.slice(ls,le)+'\n'+t.slice(ps,ls-1));E.pt=Math.min(E.text.length,le+1);break;}
+  case'M-u':caseWord(E,n,x=>x.toUpperCase());break;
+  case'M-l':caseWord(E,n,x=>x.toLowerCase());break;
+  case'M-c':caseWord(E,n,capit);break;
+  case'M-^':{let ls=lineStart(t,p);if(has){const le=lineEnd(t,p);if(le>=L){E.err=true;break;}ls=le+1;}if(ls===0){E.err=true;break;}
+    let a=ls-1,b=ls;while(t[b]===' '||t[b]==='\t')b++;while(a>0&&(t[a-1]===' '||t[a-1]==='\t'))a--;
+    const none=a===lineStart(t,a)||b>=L||t[b]==='\n'||t[b]===')';edit(E,a,b,none?'':' ');E.pt=a;break;}
+  case'M-SPC':case'M-\\':{let a=p,b=p;while(a>0&&/[ \t]/.test(t[a-1]))a--;while(b<L&&/[ \t]/.test(t[b]))b++;const one=s==='M-SPC';if(t.slice(a,b)!==(one?' ':'')){edit(E,a,b,one?' ':'');}E.pt=a+(one?1:0);break;}
+  case'C-x C-o':{let ls=lineStart(t,p);if(isBlank(t,ls)){let a=ls,b=ls;while(a>0&&isBlank(t,lineStart(t,a-1)))a=lineStart(t,a-1);while(lineEnd(t,b)<L&&isBlank(t,lineEnd(t,b)+1))b=lineEnd(t,b)+1;
+      const e=Math.min(L,lineEnd(t,b)+1);if(a===b){edit(E,a,e,'');}else edit(E,a,e,'\n');E.pt=a;}
+    else{const le=lineEnd(t,p);let b=le;while(b<L&&isBlank(t,b+1)&&b+1<L)b=lineEnd(t,b+1);if(b>le)edit(E,le,b,'');else E.err=true;}break;}
+  case'M-;':if(E.active&&E.mark!=null&&E.mark!==p){const[a,b]=region();commentLines(E,a,b);}else{E.err=true;E.msg='With no region, M-; adds a comment at the end of the line (not emulated). Try C-x C-;';}break;
+  case'C-x C-;':{if(E.active&&E.mark!=null&&E.mark!==p){const[a,b]=region();commentLines(E,a,b);}else if(commentLines(E,p,p))E.pt=Math.min(E.text.length,lineEnd(E.text,E.pt)+1);break;}
+  case'M-q':fill(E);break;
+  case'M-g g':case'M-g M-g':ask(E,'Goto line: ',v=>{const k=parseInt(v,10);if(!(k>0)){E.err=true;return;}if(!E.active)E.mark=E.pt;let q=0;for(let i=1;i<k;i++){const le=lineEnd(E.text,q);if(le>=E.text.length){q=E.text.length;break;}q=le+1;}E.pt=q;});break;
+  case'C-s':case'C-r':E.isearch={dir:s==='C-s'?1:-1,str:'',origin:p,ms:null,fail:false};break;
+  case'M-%':ask(E,'Query replace: ',f=>ask(E,'Query replace '+f+' with: ',to=>qrStart(E,f,to,false)));break;
+  case'M-x':ask(E,'M-x ',v=>mx(E,v.trim()));break;
+  case'C-x r t':if(E.mark==null)E.err=true;else ask(E,'String rectangle: ',v=>rectOp(E,v));break;
+  case'C-x r d':case'C-x r k':rectOp(E,null);break;
+  case'C-x TAB':if(E.mark==null)E.err=true;else if(has)shift(E,n,false);else{E.rigid=true;E.msg='Indent region with <left>, <right>';}break;
+  case'F3':case'C-x (':E.macro.rec=true;E.macro.keys=[];E.msg='Defining kbd macro...';break;
+  case'F4':if(E.macro.rec){E.macro.rec=false;E.macro.last=E.macro.keys.slice(0,-1);E.msg='Keyboard macro defined';}else callMacro(E,n,has);break;
+  case'C-x )':if(E.macro.rec){E.macro.rec=false;E.macro.last=E.macro.keys.slice(0,-2);E.msg='Keyboard macro defined';}else E.err=true;break;
+  case'C-x e':callMacro(E,n,has);break;
+  default:{const ch=s==='SPC'?' ':s;if(ch.length===1){if(E.last==='insert')E.inCmd=true;if(E.fresh&&E.mode==='org'&&isTbl(t,lineStart(t,p))){let bar=t.indexOf('|',p);const le=lineEnd(t,p);if(bar<0||bar>le)bar=le;if(t.slice(p,bar).trim()){edit(E,p,bar,' ');}}const str=ch.repeat(Math.max(1,n));edit(E,p,p,str);E.pt=p+str.length;E.cur='insert';}
+    else{E.err=true;if(/^[CM]-|^C-x |^M-g |^C-h |^C-c /.test(s))E.msg=s+' is not emulated here';}}
+  }
+}
+function isSolved(E,d){
+  if(E.mini||E.isearch||E.qr||E.pending||E.arg||E.macro.rec)return false;
+  if(E.text!==d.goalText)return false;
+  if(d.goalPt!==undefined&&E.pt!==d.goalPt)return false;
+  if(d.goalIn&&(E.pt<d.goalIn[0]||E.pt>d.goalIn[1]))return false;
+  if(d.goalVis!==undefined&&visibleText(E)!==d.goalVis)return false;
+  return true;
+}
+/* ---- Org layer ---- */
+function hLevel(t,ls){let i=ls;while(t[i]==='*')i++;return(i>ls&&t[i]===' ')?i-ls:0;}
+function nextLine(t,ls){const le=lineEnd(t,ls);return le>=t.length?-1:le+1;}
+function headAt(t,p){let ls=lineStart(t,p);for(;;){if(hLevel(t,ls))return ls;if(ls===0)return -1;ls=lineStart(t,ls-1);}}
+function subEnd(t,hs){const lv=hLevel(t,hs);let ls=nextLine(t,hs);while(ls>=0){const l=hLevel(t,ls);if(l&&l<=lv)return ls;ls=nextLine(t,ls);}return t.length;}
+function headings(t){const out=[];for(let ls=0;ls>=0;ls=nextLine(t,ls)){const l=hLevel(t,ls);if(l)out.push({ls,lv:l});}return out;}
+function hiddenMap(E){const t=E.text,hid=new Set(),ell=new Set();
+  for(const f of E.folds){if(!hLevel(t,f.pos)||lineStart(t,f.pos)!==f.pos)continue;const end=subEnd(t,f.pos);let any=false;
+    for(let ls=nextLine(t,f.pos);ls>=0&&ls<end;ls=nextLine(t,ls)){if(f.kind==='b'&&hLevel(t,ls))break;hid.add(ls);any=true;}
+    if(any)ell.add(f.pos);}
+  return{hid,ell};}
+function visibleText(E){const t=E.text,H=hiddenMap(E),out=[];for(let ls=0;ls>=0;ls=nextLine(t,ls)){if(H.hid.has(ls))continue;out.push(t.slice(ls,lineEnd(t,ls))+(H.ell.has(ls)?'...':''));}return out.join('\n');}
+function headVisible(E,H,p){let hs=headAt(E.text,p);while(hs>0&&H.hid.has(hs))hs=headAt(E.text,hs-1);return hs<0?0:hs;}
+function fixPoint(E){const H=hiddenMap(E);if(H.hid.has(lineStart(E.text,E.pt)))E.pt=lineEnd(E.text,headVisible(E,H,E.pt));}
+function cycle(E,hs){const t=E.text,end=subEnd(t,hs),nl=nextLine(t,hs);E.cur='cycle';
+  if(nl<0||nl>=end){E.msg='EMPTY ENTRY';E.cyc=null;return;}
+  const kids=headings(t).filter(h=>h.ls>hs&&h.ls<end),top=kids.length?Math.min(...kids.map(k=>k.lv)):0,direct=kids.filter(k=>k.lv===top);
+  const H=hiddenMap(E),folded=E.folds.some(f=>f.pos===hs)&&H.ell.has(hs);
+  if(folded){E.folds=E.folds.filter(f=>!(f.pos>=hs&&f.pos<end));for(const k of direct)E.folds.push({pos:k.ls,kind:'f'});
+    const st=direct.length?'children':'subtree';E.cyc={hs,st};E.msg=st==='children'?'CHILDREN':'SUBTREE (NO CHILDREN)';}
+  else if(E.last==='cycle'&&E.cyc&&E.cyc.hs===hs&&E.cyc.st==='children'){E.folds=E.folds.filter(f=>!(f.pos>=hs&&f.pos<end));E.cyc={hs,st:'subtree'};E.msg='SUBTREE';}
+  else{E.folds=E.folds.filter(f=>f.pos!==hs);E.folds.push({pos:hs,kind:'f'});E.cyc={hs,st:'folded'};E.msg='FOLDED';}
+  fixPoint(E);}
+function setGlobal(E,st){const hs=headings(E.text);E.gs=st;
+  if(st==='overview'){const top=hs.length?Math.min(...hs.map(h=>h.lv)):0;E.folds=hs.filter(h=>h.lv===top).map(h=>({pos:h.ls,kind:'f'}));E.msg='OVERVIEW';}
+  else if(st==='contents'){E.folds=hs.map(h=>({pos:h.ls,kind:'b'}));E.msg='CONTENTS';}
+  else{E.folds=[];E.msg='SHOW ALL';}
+  fixPoint(E);}
+function gcycle(E){const g=E.last==='gcycle'?E.gs:'';setGlobal(E,g==='overview'?'contents':g==='contents'?'all':'overview');E.cur='gcycle';}
+function insHeading(E,todo,respect){const t=E.text,p=E.pt,hs=headAt(t,p),lv=hs<0?1:hLevel(t,hs),pre='*'.repeat(lv)+' '+(todo?'TODO ':''),ls=lineStart(t,p),le=lineEnd(t,p);
+  if(respect){const e=hs<0?t.length:subEnd(t,hs);if(e>=t.length&&!t.endsWith('\n')){edit(E,t.length,t.length,'\n'+pre);E.pt=E.text.length;}else{edit(E,e,e,pre+'\n');E.pt=e+pre.length;}return;}
+  if(hLevel(t,ls)){
+    if(p===ls){edit(E,ls,ls,pre+'\n');E.pt=ls+pre.length;return;}
+    const m=/^\*+ (?:(?:TODO|DONE) )?(?:\[#[A-C]\] )?/.exec(t.slice(ls,le)),ts=ls+m[0].length;
+    if(p>=ts&&p<le){let a=p;while(a>ts&&t[a-1]===' ')a--;const rest=t.slice(p,le).replace(/^ +/,'');edit(E,a,le,'\n'+pre+rest);E.pt=a+1+pre.length;}
+    else{edit(E,le,le,'\n'+pre);E.pt=le+1+pre.length;}
+    return;}
+  if(p===ls){edit(E,ls,ls,pre);E.pt=ls+pre.length;}else{edit(E,p,p,'\n'+pre);E.pt=p+1+pre.length;}}
+function shiftHead(E,d,sub){const t=E.text,hs=headAt(t,E.pt);if(hs<0){E.err=true;return;}const end=sub?subEnd(t,hs):hs+1,eds=[];
+  for(const h of headings(t)){if(h.ls<hs||h.ls>=end)continue;if(d<0){if(h.lv<=1){E.err=true;E.msg='Cannot promote to level 0';return;}eds.push({from:h.ls,to:h.ls+1,text:''});}else eds.push({from:h.ls,to:h.ls,text:'*'});}
+  const p=E.pt;multi(E,eds);E.pt=Math.max(lineStart(E.text,E.pt),E.pt);if(d<0&&p===hs)E.pt=hs;}
+function moveSub(E,dir){const t=E.text,hs=headAt(t,E.pt);if(hs<0){E.err=true;return;}const lv=hLevel(t,hs),end=subEnd(t,hs);let a,b,c;
+  if(dir<0){let ps=-1;for(const h of headings(t)){if(h.ls>=hs)break;if(h.lv<lv)ps=-1;else if(h.lv===lv)ps=h.ls;}if(ps<0){E.err=true;E.msg='Cannot move past superior level or buffer limit';return;}a=ps;b=hs;c=end;}
+  else{if(end>=t.length||hLevel(t,end)!==lv){E.err=true;E.msg='Cannot move past superior level or buffer limit';return;}a=hs;b=end;c=subEnd(t,end);}
+  const A=t.slice(a,b);let B=t.slice(b,c);const noNL=!B.endsWith('\n');if(noNL)B+='\n';let out=B+A;if(noNL)out=out.slice(0,-1);
+  const off=E.pt-hs,folds=E.folds.map(f=>f.pos>=a&&f.pos<b?{...f,pos:f.pos+B.length}:f.pos>=b&&f.pos<c?{...f,pos:f.pos-(b-a)}:f);
+  edit(E,a,c,out);E.folds=folds;E.pt=Math.min(E.text.length,(dir<0?a:a+B.length)+off);}
+function setTodo(E,dir){const t=E.text,hs=headAt(t,E.pt);if(hs<0){E.err=true;return;}const le=lineEnd(t,hs),m=/^(\*+) (?:(TODO|DONE)(?: |$))?/.exec(t.slice(hs,le));
+  const seq=[undefined,'TODO','DONE'],i=(seq.indexOf(m[2])+dir+3)%3,a=hs+m[1].length+1,b=hs+m[0].length,str=seq[i]?seq[i]+' ':'',p=E.pt;
+  edit(E,a,b,str);E.pt=p>=b?p+str.length-(b-a):p>a?a+str.length:p;}
+function setPrio(E,v){const t=E.text,hs=headAt(t,E.pt);if(hs<0){E.err=true;return;}const le=lineEnd(t,hs),m=/^(\*+ (?:(?:TODO|DONE) )?)(\[#([A-C])\] ?)?/.exec(t.slice(hs,le));
+  const cur=m[3]||null;let nv;if(v==='up')nv=cur===null?'B':cur==='A'?null:String.fromCharCode(cur.charCodeAt(0)-1);else if(v==='down')nv=cur===null?'B':cur==='C'?null:String.fromCharCode(cur.charCodeAt(0)+1);else nv=v;
+  const a=hs+m[1].length,b=a+(m[2]?m[2].length:0),str=nv?'[#'+nv+'] ':'',p=E.pt;edit(E,a,b,str);E.pt=p>=b?p+str.length-(b-a):p>a?a+str.length:p;}
+const IRE=/^( *)([-+]|\d+[.)])( +|$)(\[[ X-]\](?: +|$))?/;
+function itemAt(t,ls){if(ls<0||ls>=t.length||hLevel(t,ls))return null;const le=lineEnd(t,ls),m=IRE.exec(t.slice(ls,le));if(!m)return null;return{ls,le,ind:m[1].length,bul:m[2],cb:m[4]?m[4][1]:null,pre:m[0].length};}
+function indentOf(t,ls){let i=ls;while(t[i]===' ')i++;return i-ls;}
+function itemEnd(t,it){let ls=nextLine(t,it.ls);while(ls>=0&&ls<t.length&&!isBlank(t,ls)&&!hLevel(t,ls)&&indentOf(t,ls)>it.ind)ls=nextLine(t,ls);return ls<0?t.length:ls;}
+function sibs(t,it){let first=it;for(let ls=it.ls;ls>0;){ls=lineStart(t,ls-1);if(isBlank(t,ls)||hLevel(t,ls))break;const ind=indentOf(t,ls);if(ind<it.ind)break;if(ind===it.ind){const x=itemAt(t,ls);if(x)first=x;else break;}}
+  const out=[];for(let cur=first;;){out.push(cur);const e=itemEnd(t,cur);if(e>=t.length)break;const x=itemAt(t,e);if(!x||x.ind!==it.ind)break;cur=x;}return out;}
+function parentItem(t,it){for(let ls=it.ls;ls>0;){ls=lineStart(t,ls-1);if(isBlank(t,ls)||hLevel(t,ls))return null;const x=itemAt(t,ls);if(x&&x.ind<it.ind)return x;if(!x&&indentOf(t,ls)<it.ind)return null;}return null;}
+function renumber(E,it){if(!it)return;const ss=sibs(E.text,it);if(!/\d/.test(ss[0].bul))return;const eds=[];ss.forEach((s,i)=>{const nb=(i+1)+s.bul.slice(-1);if(nb!==s.bul)eds.push({from:s.ls+s.ind,to:s.ls+s.ind+s.bul.length,text:nb});});if(eds.length)multi(E,eds);}
+function insertItem(E,cb){const t=E.text,ls=lineStart(t,E.pt),it=itemAt(t,ls),s=' '.repeat(it.ind)+(/\d/.test(it.bul)?'1'+it.bul.slice(-1):it.bul)+' '+(cb?'[ ] ':'');
+  if(E.pt<=ls+it.pre&&it.le>ls+it.pre){edit(E,ls,ls,s+'\n');E.pt=ls+s.length;}
+  else if(E.pt>=it.le){const e=itemEnd(t,it);if(e>=t.length&&!t.endsWith('\n')){edit(E,t.length,t.length,'\n'+s);E.pt=E.text.length;}else{edit(E,e,e,s+'\n');E.pt=e+s.length;}}
+  else{let a=E.pt;while(a>ls&&t[a-1]===' ')a--;const rest=t.slice(E.pt,it.le).replace(/^ +/,'');edit(E,a,it.le,'\n'+s+rest);E.pt=a+1+s.length;}
+  renumber(E,itemAt(E.text,lineStart(E.text,E.pt)));}
+function moveItem(E,dir){const t=E.text,it=itemAt(t,lineStart(t,E.pt)),ss=sibs(t,it),i=ss.findIndex(s=>s.ls===it.ls),j=i+dir;if(j<0||j>=ss.length){E.err=true;E.msg='Cannot move this item further';return;}
+  const A=ss[Math.min(i,j)],B=ss[Math.max(i,j)],a=A.ls,b=B.ls,c=itemEnd(t,B),sa=t.slice(a,b);let sb=t.slice(b,c);const noNL=!sb.endsWith('\n');if(noNL)sb+='\n';let out=sb+sa;if(noNL)out=out.slice(0,-1);
+  const off=E.pt-it.ls;edit(E,a,c,out);E.pt=Math.min(E.text.length,(dir<0?a:a+sb.length)+off);renumber(E,itemAt(E.text,lineStart(E.text,E.pt)));}
+function indentItem(E,dir){const t=E.text,it=itemAt(t,lineStart(t,E.pt));let delta,prevLs=-1;
+  if(dir>0){const ss=sibs(t,it),i=ss.findIndex(s=>s.ls===it.ls);if(i<1){E.err=true;E.msg='Cannot indent the first item of a list';return;}delta=ss[i-1].bul.length+1;prevLs=ss[i-1].ls;}
+  else{const par=parentItem(t,it);if(!par){E.err=true;E.msg='Cannot outdent a top-level item';return;}delta=par.ind-it.ind;}
+  const end=itemEnd(t,it),eds=[];for(let ls=it.ls;ls>=0&&ls<end;ls=nextLine(t,ls))eds.push(delta>0?{from:ls,to:ls,text:' '.repeat(delta)}:{from:ls,to:ls-delta,text:''});
+  multi(E,eds);renumber(E,itemAt(E.text,lineStart(E.text,E.pt)));if(prevLs>=0)renumber(E,itemAt(E.text,prevLs));}
+function cycleBullet(E){const t=E.text,it=itemAt(t,lineStart(t,E.pt)),ss=sibs(t,it),cur=/\d/.test(ss[0].bul)?'1'+ss[0].bul.slice(-1):ss[0].bul,seq=['-','+','1.','1)'],nb=seq[(seq.indexOf(cur)+1)%4];
+  multi(E,ss.map((s,i)=>({from:s.ls+s.ind,to:s.ls+s.ind+s.bul.length,text:/\d/.test(nb)?(i+1)+nb.slice(-1):nb})));}
+function toggleItems(E){const t=E.text,act=E.active&&E.mark!=null&&E.mark!==E.pt,a=act?Math.min(E.pt,E.mark):E.pt,b=act?Math.max(E.pt,E.mark):E.pt;
+  const ls=regionLines(t,a,b).filter(s=>!isBlank(t,s)&&!hLevel(t,s));if(!ls.length){E.err=true;return;}
+  if(ls.every(s=>itemAt(t,s)))multi(E,ls.map(s=>{const x=itemAt(t,s);return{from:s+x.ind,to:s+x.pre,text:''};}));
+  else multi(E,ls.filter(s=>!itemAt(t,s)).map(s=>{const i=s+indentOf(t,s);return{from:i,to:i,text:'- '};}));}
+function cookie(line,done,total){return line.replace(/\[\d*\/\d*\]/,'['+done+'/'+total+']').replace(/\[\d*%\]/,'['+(total?Math.floor(100*done/total):0)+'%]');}
+function updStats(E,ls){let it=itemAt(E.text,ls);
+  for(let par=parentItem(E.text,it);par;par=parentItem(E.text,par)){const t=E.text,kids=[];for(let l=nextLine(t,par.ls),e=itemEnd(t,par);l>=0&&l<e;l=nextLine(t,l)){const x=itemAt(t,l);if(x&&x.cb!==null)kids.push(x);}
+    const mi=kids.length?Math.min(...kids.map(k=>k.ind)):0,dk=kids.filter(k=>k.ind===mi),done=dk.filter(k=>k.cb==='X').length,total=dk.length;let line=cookie(t.slice(par.ls,par.le),done,total);
+    if(par.cb!==null&&total){const st=done===total?'X':(done===0&&!dk.some(k=>k.cb==='-'))?' ':'-',q=par.ind+par.bul.length+2;line=line.slice(0,q)+st+line.slice(q+1);}
+    if(line!==t.slice(par.ls,par.le))edit(E,par.ls,par.le,line);par=itemAt(E.text,par.ls);}
+  const t=E.text,hs=headAt(t,ls);if(hs<0)return;const hl=t.slice(hs,lineEnd(t,hs));if(!/\[\d*(\/\d*|%)\]/.test(hl))return;let done=0,total=0;
+  for(let l=nextLine(t,hs);l>=0&&l<t.length&&!hLevel(t,l);l=nextLine(t,l)){const x=itemAt(t,l);if(x&&x.cb!==null&&!parentItem(t,x)){total++;if(x.cb==='X')done++;}}
+  const nl=cookie(hl,done,total);if(nl!==hl)edit(E,hs,hs+hl.length,nl);}
+function toggleCb(E){const t=E.text,ls=lineStart(t,E.pt),it=itemAt(t,ls);if(!it||it.cb===null)return false;const pos=ls+it.ind+it.bul.length+2;
+  const row=t.slice(0,E.pt).split('\n').length-1,col=E.pt-ls;edit(E,pos,pos+1,it.cb==='X'?' ':'X');updStats(E,ls);
+  let q=0;for(let i=0;i<row;i++)q=lineEnd(E.text,q)+1;E.pt=Math.min(lineEnd(E.text,q),q+col);return true;}
+const isTbl=(t,ls)=>ls<t.length&&/^\s*\|/.test(t.slice(ls,lineEnd(t,ls)));
+function tblInfo(E){const t=E.text,p=E.pt,ls0=lineStart(t,p);if(!isTbl(t,ls0))return null;let a=ls0;while(a>0&&isTbl(t,lineStart(t,a-1)))a=lineStart(t,a-1);
+  let b=lineEnd(t,p);while(b+1<t.length&&isTbl(t,b+1))b=lineEnd(t,b+1);
+  const rows=t.slice(a,b).split('\n').map(l=>{const s=l.trim();if(/^\|-/.test(s))return null;return s.replace(/^\|/,'').replace(/\|\s*$/,'').split('|').map(c=>c.trim());});
+  let r=0;for(let q=a;q<ls0;q=lineEnd(t,q)+1)r++;let c=(t.slice(ls0,p).match(/\|/g)||[]).length-1;if(c<0)c=0;
+  const n=Math.max(1,...rows.filter(Boolean).map(x=>x.length));for(const row of rows)if(row)while(row.length<n)row.push('');
+  return{a,b,rows,r,c:Math.min(c,n-1),n};}
+const NUM=/^[-+]?[0-9][0-9.,:%]*$/;
+function tblWrite(E,T,r,c){const n=Math.max(1,...T.rows.filter(Boolean).map(x=>x.length)),w=[],num=[];
+  for(let j=0;j<n;j++){let m=1,ne=0,nn=0;for(const row of T.rows)if(row){const v=row[j]||'';m=Math.max(m,v.length);if(v){ne++;if(NUM.test(v))nn++;}}w.push(m);num.push(ne>0&&nn/ne>=.5);}
+  const lines=T.rows.map(row=>row?'| '+w.map((x,j)=>{const v=row[j]||'';return num[j]?v.padStart(x):v.padEnd(x);}).join(' | ')+' |':'|'+w.map(x=>'-'.repeat(x+2)).join('+')+'|'),out=lines.join('\n');
+  if(out!==E.text.slice(T.a,T.b))edit(E,T.a,T.b,out);
+  r=Math.max(0,Math.min(T.rows.length-1,r));c=Math.max(0,Math.min(n-1,c));let pos=T.a;for(let i=0;i<r;i++)pos+=lines[i].length+1;
+  if(T.rows[r]){pos+=2;for(let j=0;j<c;j++)pos+=w[j]+3;}E.pt=pos;}
+function tblNext(E,dir){const T=tblInfo(E);let r=T.r,c=T.c;
+  if(dir>0){if(T.rows[r]&&c+1<T.n)c++;else{c=0;r++;while(r<T.rows.length&&!T.rows[r])r++;if(r>=T.rows.length){T.rows.push(new Array(T.n).fill(''));r=T.rows.length-1;}}}
+  else{if(T.rows[r]&&c>0)c--;else{let q=r-1;while(q>=0&&!T.rows[q])q--;if(q<0){E.err=true;}else{r=q;c=T.n-1;}}}
+  tblWrite(E,T,r,c);E.tfresh=true;}
+function tblRet(E){const T=tblInfo(E);let r=T.r+1;if(r>=T.rows.length||!T.rows[r])T.rows.splice(r,0,new Array(T.n).fill(''));tblWrite(E,T,r,T.c);E.tfresh=true;}
+function tblOp(E,op){const T=tblInfo(E),R=T.rows;let r=T.r,c=T.c;const sw=(a,i,j)=>{const x=a[i];a[i]=a[j];a[j]=x;};
+  if(op==='hline')R.splice(r+1,0,null);
+  else if(op==='hline-move'){R.splice(r+1,0,null);r+=2;c=0;if(r>=R.length||!R[r])R.splice(r,0,new Array(T.n).fill(''));E.tfresh=true;}
+  else if(op==='col-right'||op==='col-left'){const j=c+(op==='col-right'?1:-1);if(j<0||j>=T.n){E.err=true;E.msg='Cannot move column further';return;}for(const row of R)if(row)sw(row,c,j);c=j;}
+  else if(op==='row-up'||op==='row-down'){const j=r+(op==='row-down'?1:-1);if(j<0||j>=R.length){E.err=true;E.msg='Cannot move row further';return;}sw(R,r,j);r=j;}
+  else if(op==='col-ins'){for(const row of R)if(row)row.splice(c,0,'');}
+  else if(op==='col-del'){if(T.n<2){E.err=true;return;}for(const row of R)if(row)row.splice(c,1);c=Math.min(c,T.n-2);}
+  else if(op==='row-ins')R.splice(r,0,new Array(T.n).fill(''));
+  else if(op==='row-del'){if(R.length<2){E.err=true;return;}R.splice(r,1);r=Math.min(r,R.length-1);}
+  tblWrite(E,T,r,c);}
+function tblSort(E,ch){const T=tblInfo(E),R=T.rows;if(!R[T.r]){E.err=true;return;}let a=T.r,b=T.r;while(a>0&&R[a-1])a--;while(b+1<R.length&&R[b+1])b++;
+  const cur=R[T.r],k=ch.toLowerCase(),key=row=>k==='n'?parseFloat(row[T.c])||0:row[T.c].toLowerCase(),blk=R.slice(a,b+1).sort((x,y)=>{const p=key(x),q=key(y);return p<q?-1:p>q?1:0;});
+  if(ch!==k)blk.reverse();R.splice(a,b-a+1,...blk);tblWrite(E,T,R.indexOf(cur),T.c);}
+function listSort(E,ch){const t=E.text,it=itemAt(t,lineStart(t,E.pt)),ss=sibs(t,it),a=ss[0].ls,e=itemEnd(t,ss[ss.length-1]);
+  let blocks=ss.map(s=>{let b=t.slice(s.ls,itemEnd(t,s));if(!b.endsWith('\n'))b+='\n';return{b,k:t.slice(s.ls+s.pre,s.le).toLowerCase()};});
+  blocks.sort((x,y)=>x.k<y.k?-1:x.k>y.k?1:0);if(ch!==ch.toLowerCase())blocks.reverse();let out=blocks.map(x=>x.b).join('');if(!t.slice(a,e).endsWith('\n'))out=out.slice(0,-1);
+  edit(E,a,e,out);E.pt=a;renumber(E,itemAt(E.text,a));}
+function readChar(E,prompt,fn){E.mini={prompt,buf:'',chr:fn};}
+const TEMPL={s:'src',q:'quote',e:'example',c:'center',v:'verse',C:'comment'};
+function template(E,type){const t=E.text,ext=type==='src',act=E.active&&E.mark!=null&&E.mark!==E.pt;
+  if(act){const a=lineStart(t,Math.min(E.pt,E.mark));let b=Math.max(E.pt,E.mark);while(b>a&&/\s/.test(t[b-1]))b--;b=lineEnd(t,b);
+    multi(E,[{from:a,to:a,text:'#+begin_'+type+(ext?' ':'')+'\n'},{from:b,to:b,text:'\n#+end_'+type}]);E.pt=ext?a+('#+begin_'+type+' ').length:a+('#+begin_'+type+'\n').length;return;}
+  const ls=lineStart(t,E.pt),le=lineEnd(t,E.pt),blankLine=isBlank(t,ls),head='#+begin_'+type+(ext?' ':'')+'\n',tail='#+end_'+type;
+  if(blankLine){edit(E,ls,le,head+tail);E.pt=ext?ls+head.length-1:ls+head.length;}
+  else{edit(E,le,le,'\n'+head+tail);E.pt=ext?le+head.length:le+1+head.length;}}
+function orgRun(E,s,n,has){const t=E.text,p=E.pt,ls=lineStart(t,p),inT=isTbl(t,ls),it=inT?null:itemAt(t,ls),onH=hLevel(t,ls)>0;
+  const hd=()=>headings(t);
+  switch(s){
+  case'TAB':if(inT)tblNext(E,1);else if(onH)cycle(E,ls);return true;
+  case'S-TAB':if(inT)tblNext(E,-1);else gcycle(E);return true;
+  case'RET':if(inT){tblRet(E);return true;}return false;
+  case'M-RET':if(inT)return true;if(it)insertItem(E,false);else insHeading(E,false,has);return true;
+  case'M-S-RET':if(inT)return true;if(it)insertItem(E,true);else insHeading(E,true,false);return true;
+  case'C-RET':insHeading(E,false,true);return true;
+  case'C-S-RET':insHeading(E,true,true);return true;
+  case'C-c RET':if(inT)tblOp(E,'hline-move');else insHeading(E,false,false);return true;
+  case'M-left':case'M-right':{const d=s==='M-right'?1:-1;if(inT)tblOp(E,d>0?'col-right':'col-left');else if(onH)shiftHead(E,d,false);else if(it)indentItem(E,d);else return run2(E,d>0?'M-f':'M-b',n,has);return true;}
+  case'M-S-left':case'M-S-right':{const d=s==='M-S-right'?1:-1;if(inT)tblOp(E,d>0?'col-ins':'col-del');else if(onH)shiftHead(E,d,true);else if(it)indentItem(E,d);else E.err=true;return true;}
+  case'M-up':case'M-down':{const d=s==='M-down'?1:-1;if(inT)tblOp(E,d>0?'row-down':'row-up');else if(it)moveItem(E,d);else if(headAt(t,p)>=0&&onH)moveSub(E,d);else E.err=true;return true;}
+  case'M-S-up':case'M-S-down':{const d=s==='M-S-down'?1:-1;if(inT)tblOp(E,d>0?'row-ins':'row-del');else if(it)moveItem(E,d);else if(onH)moveSub(E,d);else E.err=true;return true;}
+  case'S-right':case'S-left':if(onH)setTodo(E,s==='S-right'?1:-1);else if(it)cycleBullet(E);else return run2(E,s==='S-right'?'C-f':'C-b',n,has);return true;
+  case'S-up':case'S-down':if(onH)setPrio(E,s==='S-up'?'up':'down');else return run2(E,s==='S-up'?'C-p':'C-n',n,has);return true;
+  case'C-c C-t':setTodo(E,1);return true;
+  case'C-c ,':readChar(E,'Priority A-C, SPC to remove: ',ch=>{const v=ch===' '?null:ch.toUpperCase();if(v&&!/^[ABC]$/.test(v)){E.err=true;E.msg='Priority must be between A and C';return;}setPrio(E,v);});return true;
+  case'C-c C-c':if(inT){const T=tblInfo(E);tblWrite(E,T,T.r,T.c);}else if(it){if(!toggleCb(E))E.msg='';}else E.msg='C-c C-c can do nothing useful here';return true;
+  case'C-c -':if(inT)tblOp(E,'hline');else if(it&&!(E.active&&E.mark!==p))cycleBullet(E);else toggleItems(E);return true;
+  case'C-c ^':if(inT)readChar(E,'Sort Table: [a]lphabetic, [n]umeric (A/N reversed): ',ch=>{if(/^[anAN]$/.test(ch))tblSort(E,ch);else E.err=true;});
+    else if(it)readChar(E,'Sort plain list: [a]lpha (A reversed): ',ch=>{if(/^[aA]$/.test(ch))listSort(E,ch);else E.err=true;});else{E.err=true;E.msg='Sorting headings is not emulated here';}return true;
+  case'C-c C-n':{const h=hd().find(x=>x.ls>ls);if(h)E.pt=h.ls;else E.err=true;return true;}
+  case'C-c C-p':{const h=hd().filter(x=>x.ls<ls).pop();if(h)E.pt=h.ls;else E.err=true;return true;}
+  case'C-c C-f':case'C-c C-b':{const hs=headAt(t,p);if(hs<0){E.err=true;return true;}const lv=hLevel(t,hs),all=hd();let tgt=-1;
+    if(s==='C-c C-f'){for(const h of all){if(h.ls<=hs)continue;if(h.lv<lv)break;if(h.lv===lv){tgt=h.ls;break;}}}
+    else{for(const h of all){if(h.ls>=hs)break;if(h.lv<lv)tgt=-1;else if(h.lv===lv)tgt=h.ls;}}
+    if(tgt<0)E.err=true;else E.pt=tgt;return true;}
+  case'C-c C-u':{const hs=headAt(t,p);if(hs<0){E.err=true;return true;}const lv=hLevel(t,hs),h=hd().filter(x=>x.ls<hs&&x.lv<lv).pop();if(h)E.pt=h.ls;else{E.err=true;E.msg='Already at top level of the outline';}return true;}
+  case'C-c C-x C-f':readChar(E,'Emphasis marker (* / _ = ~ +): ',ch=>{if(!'*/_=~+'.includes(ch)){E.err=true;return;}const act=E.active&&E.mark!=null&&E.mark!==E.pt;
+      if(act){const a=Math.min(E.pt,E.mark),b=Math.max(E.pt,E.mark);multi(E,[{from:a,to:a,text:ch},{from:b,to:b,text:ch}]);E.pt=b+2;}else{const q=E.pt;edit(E,q,q,ch+ch);E.pt=q+1;}});return true;
+  case'C-c C-l':{const act=E.active&&E.mark!=null&&E.mark!==p,a=act?Math.min(p,E.mark):p,b=act?Math.max(p,E.mark):p;
+    ask(E,'Link: ',url=>{if(!url){E.err=true;return;}ask(E,'Description: ',d=>{const str=d?'[['+url+']['+d+']]':'[['+url+']]';edit(E,a,b,str);E.pt=a+str.length;});E.mini.buf=act?t.slice(a,b):'';});return true;}
+  case'C-c C-,':readChar(E,'Select template: [s]rc [q]uote [e]xample [c]enter [v]erse [C]omment: ',ch=>{if(!TEMPL[ch]){E.err=true;return;}template(E,TEMPL[ch]);});return true;
+  case'C-c C-x C-w':{const hs=headAt(t,p);if(hs<0){E.err=true;return true;}let e=subEnd(t,hs),a=hs;if(e>=t.length&&!t.endsWith('\n')&&a>0)a--;kill(E,a,e,1);E.pt=Math.min(E.text.length,a===hs?hs:a+1>E.text.length?E.text.length:a);return true;}
+  }
+  return false;}
+function run2(E,s,n,has){const m=E.mode;E.mode='text';run(E,s,n,has);E.mode=m;return true;}
+const STAGES=[
+{name:"Outlines",drills:[
+ {id:"mret",doc:"edit",task:"Add a heading named Someday after Projects.",start:"* Inbox\n* Projects⟦⟧",goal:"* Inbox\n* Projects\n* Someday",sol:"M-RET S o m e d a y",why:"A heading is a line that starts with stars and a space. M-RET makes a new one at the same level.",mn:"Meta-Return: a Return that knows it is in an outline."},
+ {id:"demote",doc:"edit",task:"Make Website a subheading of Projects.",start:"* Projects\n* Website⟦⟧",goal:"* Projects\n** Website",sol:"M-right",why:"More stars means deeper. M-right demotes the heading by one level, M-left promotes it.",mn:"Meta-arrows move structure. Right is deeper, left is shallower."},
+ {id:"promote",doc:"edit",task:"Bring Launch plan up to the same level as Website.",start:"* Projects\n** Website\n*** L⟦a⟧unch plan",goal:"* Projects\n** Website\n** Launch plan",sol:"M-left",why:"The cursor can be anywhere on the heading line.",mn:"Left is shallower."},
+ {id:"subtree",doc:"edit",task:"Move Website and its child under Projects.",start:"* Projects\n* Web⟦s⟧ite\n** Launch plan",goal:"* Projects\n** Website\n*** Launch plan",sol:"M-S-right",why:"Plain M-right moves one heading and leaves its children where they are. Add Shift to move the whole subtree.",mn:"Shift takes the children along."},
+ {id:"mup",doc:"edit",task:"Move Website, with its child, above Blog.",start:"* Projects\n** Blog\n** We⟦b⟧site\n*** Launch plan\n** Zine",goal:"* Projects\n** Website\n*** Launch plan\n** Blog\n** Zine",sol:"M-up",why:"M-up and M-down carry a heading and everything under it past its siblings.",mn:"Meta-up and Meta-down carry the subtree."},
+ {id:"cret",doc:"edit",task:"Add a Reading heading after everything in Inbox.",start:"* Inbox⟦⟧\nCall the vendor.\nRenew domain.\n* Projects",goal:"* Inbox\nCall the vendor.\nRenew domain.\n* Reading\n* Projects",sol:"C-RET R e a d i n g",why:"M-RET here would put the new heading directly under the Inbox line, above its text. C-RET puts it after the whole entry.",mn:"Control-Return respects the content."},
+ {id:"toheading",doc:"edit",task:"Turn the line of text into a heading.",start:"* Inbox\n⟦C⟧all the vendor",goal:"* Inbox\n* Call the vendor",sol:"M-RET",why:"At the start of a line of ordinary text, M-RET turns that line into a heading.",mn:"Meta-Return at the start of a line: make this a heading."},
+]},
+{name:"Folding and moving",drills:[
+ {id:"tab",doc:"cycle",task:"Fold the Projects subtree.",start:"* Proj⟦e⟧cts\n** Website\nShip by March.\n** Blog\n* Inbox\nCall the vendor.",gvis:"* Projects...\n* Inbox\nCall the vendor.",sol:"TAB",why:"TAB on a heading cycles what is shown under it: folded, then its children, then everything.",mn:"TAB turns the heading's contents: closed, children, all."},
+ {id:"stab",doc:"cycle",task:"Fold the whole file down to its top-level headings.",start:"* Projects\n** Web⟦s⟧ite\nShip by March.\n** Blog\n* Inbox\nCall the vendor.",gvis:"* Projects...\n* Inbox...",sol:"S-TAB",why:"Shift-TAB cycles the whole buffer: overview, contents, show all.",mn:"Shift makes TAB global."},
+ {id:"contents",doc:"cycle",task:"Show every heading but none of the body text.",start:"* Projects\n** Web⟦s⟧ite\nShip by March.\n** Blog\n* Inbox\nCall the vendor.",gvis:"* Projects\n** Website...\n** Blog\n* Inbox...",sol:"S-TAB S-TAB",why:"The second Shift-TAB is the contents view: a table of contents for the file.",mn:"Overview, contents, all."},
+ {id:"open",doc:"cycle",folded:"overview",task:"Open Projects just enough to see its subheadings.",start:"* Proj⟦e⟧cts\n** Website\nShip by March.\n** Blog\n* Inbox\nCall the vendor.",gvis:"* Projects\n** Website...\n** Blog\n* Inbox...",sol:"TAB",why:"From folded, one TAB shows the direct children and keeps them folded. A second TAB opens everything.",mn:"One TAB: children. Two: everything."},
+ {id:"ccn",doc:"motion",task:"Jump to the Blog heading.",start:"* Proj⟦e⟧cts\n** Website\nShip by March.\n** Blog\n* Inbox",gpoint:"* Projects\n** Website\nShip by March.\n⟦*⟧* Blog\n* Inbox",sol:"C-c C-n C-c C-n",why:"C-c C-n and C-c C-p move heading to heading, skipping body text. C-c C-f and C-c C-b stay at the same level.",mn:"n next, p previous, f forward and b back at the same level."},
+ {id:"ccu",doc:"motion",task:"Jump up to the parent heading.",start:"* Projects\n** Website\nShip by M⟦a⟧rch.",gpoint:"⟦*⟧ Projects\n** Website\nShip by March.",sol:"C-c C-u",why:"C-c C-u goes up one level in the outline from wherever you are.",mn:"u for up."},
+]},
+{name:"TODO items",drills:[
+ {id:"todo",doc:"todo",task:"Mark the heading as TODO.",start:"* Call the ven⟦d⟧or",goal:"* TODO Call the vendor",sol:"C-c C-t",why:"C-c C-t cycles a heading through nothing, TODO and DONE. It works from anywhere in the entry.",mn:"t for TODO."},
+ {id:"done",doc:"todo",task:"Mark it DONE.",start:"* TODO Renew do⟦m⟧ain",goal:"* DONE Renew domain",sol:"C-c C-t",why:"On the heading line, S-right and S-left step through the same states.",mn:"C-c C-t again."},
+ {id:"reopen",doc:"todo",task:"Put it back to TODO.",start:"* DONE Ship the news⟦l⟧etter",goal:"* TODO Ship the newsletter",sol:"S-left",why:"Shift-arrows change the value under the cursor. On a heading, left and right change the TODO state.",mn:"Shift-arrows change a value. Meta-arrows move structure."},
+ {id:"newtodo",doc:"edit",task:"Add a second TODO: Book room.",start:"* TODO Renew domain⟦⟧",goal:"* TODO Renew domain\n* TODO Book room",sol:"M-S-RET B o o k SPC r o o m",why:"M-S-RET is M-RET with the TODO keyword already in place.",mn:"Shift adds the TODO."},
+ {id:"prio",doc:"prio",task:"Give it priority A.",start:"* TODO Renew do⟦m⟧ain",goal:"* TODO [#A] Renew domain",sol:"C-c , a",why:"C-c , asks for a priority letter. On the heading line, S-up and S-down step through them, starting from B.",mn:"The comma is the priority key: A, B, C in a list."},
+ {id:"mdown",doc:"edit",task:"Move the DONE item below the TODO.",start:"* DONE Draft the ⟦p⟧ost\n* TODO Publish the post",goal:"* TODO Publish the post\n* DONE Draft the post",sol:"M-down",why:"Structure moves work the same whatever the heading says.",mn:"Meta-down carries the heading."},
+]},
+{name:"Lists and checkboxes",drills:[
+ {id:"item",doc:"lists",task:"Add tea to the list.",start:"- milk\n- eggs⟦⟧",goal:"- milk\n- eggs\n- tea",sol:"M-RET t e a",why:"In a list, M-RET makes the next item with the same bullet.",mn:"Meta-Return: the next one of whatever this is."},
+ {id:"numbered",doc:"lists",task:"Add a Review step between Draft and Publish.",start:"1. Draft⟦⟧\n2. Publish",goal:"1. Draft\n2. Review\n3. Publish",sol:"M-RET R e v i e w",why:"Numbered lists renumber themselves as you add, remove or move items.",mn:"Org keeps the numbers; you never type them."},
+ {id:"checkbox",doc:"checkboxes",task:"Add a second checkbox item: send notes.",start:"- [ ] call vendor⟦⟧",goal:"- [ ] call vendor\n- [ ] send notes",sol:"M-S-RET s e n d SPC n o t e s",why:"Plain M-RET makes an item without a box. Shift adds the checkbox, as it adds TODO on a heading.",mn:"Shift adds the box."},
+ {id:"toggle",doc:"checkboxes",task:"Tick the draft item.",start:"* Launch [0/2]\n- [ ] dr⟦a⟧ft\n- [ ] review",goal:"* Launch [1/2]\n- [X] draft\n- [ ] review",sol:"C-c C-c",why:"C-c C-c toggles the checkbox and updates the [0/2] counter on the heading above. Type [/] or [%] on a heading to get a counter.",mn:"C-c C-c: do the obvious thing here."},
+ {id:"itemup",doc:"lists",task:"Move Draft above Publish.",start:"1. Publish\n2. Dr⟦a⟧ft",goal:"1. Draft\n2. Publish",sol:"M-up",why:"The same key that moves a subtree moves a list item.",mn:"Meta-up and Meta-down carry the item."},
+ {id:"itemin",doc:"lists",task:"Make apples a sub-item of fruit.",start:"- fruit\n- app⟦l⟧es",goal:"- fruit\n  - apples",sol:"M-right",why:"M-right indents an item under the one above it, M-left brings it back out.",mn:"Right is deeper, left is shallower."},
+ {id:"bullet",doc:"lists",task:"Turn the bullets into numbers.",start:"- dr⟦a⟧ft\n- review\n- publish",goal:"1. draft\n2. review\n3. publish",sol:"C-c - C-c -",why:"C-c - cycles the bullet style of the whole list: dash, plus, 1. and 1).",mn:"The dash is the list key."},
+ {id:"tolist",doc:"lists",task:"Turn the three lines into a list.",start:"⟦a⟧pples\npears\nplums",goal:"- apples\n- pears\n- plums",sol:"C-x h C-c -",why:"With a region, C-c - turns every line in it into a list item.",mn:"Mark it, then the list key."},
+]},
+{name:"Markup, links, blocks",drills:[
+ {id:"bold",doc:"emph",task:"Make the word bold.",start:"This is ⟦i⟧mportant news",goal:"This is *important* news",sol:"* M-f *",why:"Org markup is plain characters around the text: *bold*, /italic/, _underline_, =verbatim=, ~code~, +strike+. C-c C-x C-f wraps a region in any of them.",mn:"Mark, M-f, mark."},
+ {id:"code",doc:"emph",task:"Mark make install as code.",start:"Run ⟦m⟧ake install first",goal:"Run ~make install~ first",sol:"~ M-f M-f ~",why:"Tildes mark code and equals signs mark verbatim text.",mn:"A tilde for code."},
+ {id:"link",doc:"links",task:"Insert a link to file:todo.org with the description todo.",start:"See the list: ⟦⟧",goal:"See the list: [[file:todo.org][todo]]",sol:"C-c C-l f i l e : t o d o . o r g RET t o d o RET",why:"C-c C-l asks for the target, then the description, and writes the brackets. Real Org shows only the description; C-c C-o opens the link.",mn:"l for link."},
+ {id:"quote",doc:"blocks",task:"Wrap the two middle lines in a quote block.",start:"Notes:\n⟦T⟧o be or not to be,\nthat is the question.\nEnd.",goal:"Notes:\n#+begin_quote\nTo be or not to be,\nthat is the question.\n#+end_quote\nEnd.",sol:"C-SPC C-n C-n C-c C-, q",why:"C-c C-, inserts a block and asks which kind: q quote, s source, e example. With a region it wraps the region.",mn:"The comma again: pick from a list of block types."},
+]},
+{name:"Tables",drills:[
+ {id:"tnew",doc:"tables",task:"Start a table with the headers Item and Qty and a rule under them.",start:"⟦⟧",goal:"| Item | Qty |\n|------+-----|\n|      |     |",sol:"| I t e m | Q t y C-c RET",why:"A line that starts with a bar is a table. C-c RET adds a rule under the row and moves to a fresh row, aligning everything on the way.",mn:"Bars make a table. C-c RET: rule, then a new row."},
+ {id:"tfill",doc:"tables",task:"Fill in the row: apples, 3.",start:"| Item | Qty |\n|------+-----|\n| ⟦ ⟧    |     |",goal:"| Item   | Qty |\n|--------+-----|\n| apples |   3 |",sol:"a p p l e s TAB 3 C-c C-c",why:"TAB moves to the next cell and re-aligns the table. C-c C-c re-aligns without moving. Numbers are right-aligned.",mn:"TAB to the next cell. C-c C-c to tidy."},
+ {id:"tchange",doc:"tables",task:"Change the 3 to 12.",start:"| Item   | Qty |\n|--------+-----|\n| ⟦a⟧pples |   3 |\n| pears  |   5 |",goal:"| Item   | Qty |\n|--------+-----|\n| apples |  12 |\n| pears  |   5 |",sol:"TAB 1 2 C-c C-c",why:"If you type straight after TAB puts you in a cell, the old contents are replaced.",mn:"TAB in, type over."},
+ {id:"trow",doc:"tables",task:"Add a row: plums, 7.",start:"| Item   | Qty |\n|--------+-----|\n| apples |   3 |\n| pears  | ⟦ ⟧ 5 |",goal:"| Item   | Qty |\n|--------+-----|\n| apples |   3 |\n| pears  |   5 |\n| plums  |   7 |",sol:"TAB p l u m s TAB 7 C-c C-c",why:"TAB from the last cell makes a new row.",mn:"TAB off the end makes a row."},
+ {id:"tcol",doc:"tables",task:"Move the Item column to the right of Qty.",start:"| ⟦I⟧tem   | Qty |\n|--------+-----|\n| apples |   3 |",goal:"| Qty | Item   |\n|-----+--------|\n|   3 | apples |",sol:"M-right",why:"In a table, the Meta-arrows move the current column or row.",mn:"Meta-arrows move structure, here a column."},
+ {id:"trowdown",doc:"tables",task:"Move the pears row below apples.",start:"| Item   | Qty |\n|--------+-----|\n| ⟦p⟧ears  |   5 |\n| apples |   3 |",goal:"| Item   | Qty |\n|--------+-----|\n| apples |   3 |\n| pears  |   5 |",sol:"M-down",why:"M-up and M-down move the row.",mn:"Meta-down carries the row."},
+ {id:"tinscol",doc:"tables",task:"Insert an empty column before Item.",start:"| ⟦I⟧tem   | Qty |\n|--------+-----|\n| apples |   3 |",goal:"|   | Item   | Qty |\n|---+--------+-----|\n|   | apples |   3 |",sol:"M-S-right",why:"With Shift, the Meta-arrows insert and delete: M-S-right inserts a column, M-S-left deletes one, M-S-down inserts a row, M-S-up deletes one.",mn:"Shift turns move into make or remove."},
+ {id:"tdelrow",doc:"tables",task:"Delete the pears row.",start:"| Item   | Qty |\n|--------+-----|\n| apples |   3 |\n| ⟦p⟧ears  |   5 |",goal:"| Item   | Qty |\n|--------+-----|\n| apples |   3 |",sol:"M-S-up",why:"M-S-up removes the current row.",mn:"Shift turns move into make or remove."},
+ {id:"tsort",doc:"tables",task:"Sort the rows by quantity, smallest first.",start:"| Item   | Qty |\n|--------+-----|\n| pears  | ⟦ ⟧ 5 |\n| plums  |   7 |\n| apples |   3 |",goal:"| Item   | Qty |\n|--------+-----|\n| apples |   3 |\n| pears  |   5 |\n| plums  |   7 |",sol:"C-c ^ n",why:"C-c ^ sorts by the column the cursor is in and asks how: a for alphabetic, n for numeric. Capitals reverse the order. The same key sorts lists and subheadings.",mn:"The caret points up: sort ascending."},
+]},
+{name:"Chords by heart",recall:true,drills:[
+ {id:"r-sched",doc:"dates",task:"Schedule the current entry for a date.",sol:"C-c C-s",why:"It opens a calendar prompt and adds a SCHEDULED line under the heading.",mn:"s for schedule."},
+ {id:"r-dead",doc:"dates",task:"Give the current entry a deadline.",sol:"C-c C-d",why:"It adds a DEADLINE line under the heading.",mn:"d for deadline."},
+ {id:"r-stamp",doc:"stamps",task:"Insert a date.",sol:"C-c .",why:"C-c ! inserts an inactive date, one that never shows up in the agenda.",mn:"A dot on the calendar."},
+ {id:"r-tags",doc:"tags",task:"Set tags on the current heading.",sol:"C-c C-q",why:"Tags sit at the end of the heading line between colons.",mn:"q: qualify the heading."},
+ {id:"r-refile",doc:"refile",task:"Move the current entry under another heading, chosen by name.",sol:"C-c C-w",why:"Refiling is how an inbox gets emptied.",mn:"w: where does this go?"},
+ {id:"r-archive",doc:"archive",task:"Archive the current subtree.",sol:"C-c C-x C-a",why:"By default it moves the subtree into a sibling file ending in _archive.",mn:"a for archive."},
+ {id:"r-export",doc:"export",task:"Export the file to HTML, PDF or another format.",sol:"C-c C-e",why:"It opens a menu of formats; each is one or two more keys.",mn:"e for export."},
+ {id:"r-open",doc:"links",task:"Open the link under the cursor.",sol:"C-c C-o",why:"Works on web links, file links and links to other headings.",mn:"o for open."},
+ {id:"r-narrow",doc:"edit",task:"Show only the current subtree and hide the rest of the file.",sol:"C-x n s",why:"C-x n w widens back to the whole file. Nothing is deleted.",mn:"n narrow, s subtree. w widen."},
+ {id:"r-widen",doc:"edit",task:"Undo narrowing and show the whole file again.",sol:"C-x n w",why:"If most of your file seems to have vanished, this is the key.",mn:"n narrow, w widen."},
+ {id:"r-sparse",doc:"sparse",task:"Show only the entries that match a search or a TODO state.",sol:"C-c /",why:"It asks what to match and folds everything else away.",mn:"Slash: search the outline."},
+ {id:"r-cut",doc:"edit",task:"Cut the current subtree so it can be pasted elsewhere.",sol:"C-c C-x C-w",why:"C-c C-x M-w copies it and C-c C-x C-y pastes it at the right level.",mn:"C-w cuts a region; with the C-c C-x prefix it cuts a subtree."},
+ {id:"r-src",doc:"src",task:"Edit the source block under the cursor in its own window.",sol:"C-c '",why:"The same key closes that window again.",mn:"A quote mark: step inside the quoted code."},
+ {id:"r-agenda",doc:"agenda",task:"Open the agenda.",sol:"M-x o r g - a g e n d a RET",why:"The agenda has no key by default. The manual suggests binding it to C-c a in your init file.",mn:"By name until you bind it."},
+]},
+];
+for(const[si,st]of STAGES.entries())for(const[di,d]of st.drills.entries()){
+  d.si=si;d.di=di;d.keys=d.sol.split(' ');d.par=d.par||d.keys.length;d.recall=!!st.recall;d.mode='org';
+  if(!d.recall){const s=parse(d.start);d.text=s.text;d.pt=s.pt;d.mark=s.mark;
+    if(d.goal!==undefined)d.goalText=d.goal;
+    if(d.gpoint){const g=parse(d.gpoint);d.goalText=g.text;d.goalPt=g.pt;}
+    if(d.gvis!==undefined){d.goalText=d.text;d.goalVis=d.gvis;}}
+}
+function freshState(d){const E=newState(d.text,d.pt,d.mark,'org');if(d.folded){setGlobal(E,d.folded);E.msg='';}return E;}
+const TUTORIAL=[
+{name:"An outline is stars",steps:[
+ {start:"* Inbox⟦⟧",keys:"M-RET",say:`<p>An Org file is plain text. A line that starts with a star and a space is a heading, and everything up to the next heading belongs to it.</p><p><kbd>M-RET</kbd> is Meta and Return: Option-Return on a Mac. It starts a new heading at the same level.</p>`,
+  after:`<p>A new star, ready for a title.</p>`},
+ {keys:"P r o j e c t s",say:`<p>Type the title. Ordinary keys just type; Org is Emacs underneath.</p>`,after:`<p>Two top-level headings.</p>`},
+ {keys:"M-RET W e b s i t e",say:`<p>Another one.</p>`,after:`<p>Three headings, all at level one.</p>`},
+ {keys:"M-right",say:`<p><kbd>M-right</kbd> is Meta and the right arrow. It demotes the heading: one more star, one level deeper.</p>`,
+  after:`<p>Website now belongs to Projects. <kbd>M-left</kbd> would promote it back.</p>`},
+ {keys:"C-RET",say:`<p><kbd>C-RET</kbd> also makes a heading, but always after everything the current one contains.</p>`,after:`<p>A sibling of Website. Use <kbd>C-RET</kbd> when the entry has text or children you do not want to split.</p>`},
+]},
+{name:"Meta-arrows move structure",steps:[
+ {start:"* Projects\n** Blog\n** We⟦b⟧site\n*** Launch plan\n** Zine",keys:"M-up",say:`<p>The Meta-arrows rearrange. Up and down carry the heading, with everything under it, past its siblings.</p>`,
+  after:`<p>Website moved above Blog and took Launch plan with it.</p>`},
+ {keys:"M-down M-down",say:`<p>And back down, twice.</p>`,after:`<p>Past Blog, then past Zine. A subtree moves only among its siblings; it cannot leave its parent this way.</p>`},
+ {keys:"M-S-left",say:`<p>Left and right change the level. Plain <kbd>M-left</kbd> moves only the one heading. With Shift, the children come too.</p>`,
+  after:`<p>Website is now a top-level heading and Launch plan is still one level below it.</p>
+<div class="tw"><table><tr><th>keys</th><th>on a heading</th><th>in a list</th><th>in a table</th></tr>
+<tr><td><kbd>M-up</kbd> <kbd>M-down</kbd></td><td>move the subtree</td><td>move the item</td><td>move the row</td></tr>
+<tr><td><kbd>M-left</kbd> <kbd>M-right</kbd></td><td>promote, demote</td><td>outdent, indent</td><td>move the column</td></tr>
+<tr><td>the same with Shift</td><td>include the children</td><td>include sub-items</td><td>insert or delete</td></tr></table></div>`},
+]},
+{name:"TAB folds",steps:[
+ {start:"* Proj⟦e⟧cts\n** Website\nShip by March.\n** Blog\n* Inbox\nCall the vendor.",keys:"TAB",say:`<p>The point of an outline is hiding what you are not working on. <kbd>TAB</kbd> on a heading folds it.</p>`,
+  after:`<p>The three dots mean there is more underneath. Nothing was deleted.</p>`},
+ {keys:"TAB",say:`<p><kbd>TAB</kbd> again.</p>`,after:`<p>Now you see the children, each still folded.</p>`},
+ {keys:"TAB",say:`<p>And once more.</p>`,after:`<p>Everything. The cycle is folded, children, all.</p>`},
+ {keys:"S-TAB",say:`<p><kbd>S-TAB</kbd> (Shift-TAB) does the same for the whole file.</p>`,after:`<p>Overview: top-level headings only.</p>`},
+ {keys:"S-TAB",say:`<p>Again.</p>`,after:`<p>Contents: every heading, no body text.</p>`},
+ {keys:"S-TAB",say:`<p>Once more.</p>`,after:`<p>Show all. If text ever seems to be missing in an Org file, it is folded, and <kbd>S-TAB</kbd> a few times will bring it back.</p>`},
+]},
+{name:"TODO and checkboxes",steps:[
+ {start:"* Renew the do⟦m⟧ain\n* Launch [0/2]\n- [ ] draft\n- [ ] review",keys:"C-c C-t",say:`<p>Any heading can be a task. <kbd>C-c C-t</kbd> is two chords in a row: Control-c, then Control-t.</p>`,
+  after:`<p>TODO appears after the stars.</p>`},
+ {keys:"C-c C-t",say:`<p>Again.</p>`,after:`<p>DONE. A third press removes the keyword.</p>`},
+ {keys:"S-left",say:`<p>On the heading line, the Shift-arrows step through the same states.</p>`,after:`<p>Back to TODO. Shift-arrows change a value; Meta-arrows move structure.</p>`},
+ {keys:"C-n C-n",say:`<p>Go down to the first checkbox.</p>`,after:`<p>A checkbox is a list item that starts with <code>[ ]</code>.</p>`},
+ {keys:"C-c C-c",say:`<p><kbd>C-c C-c</kbd> means "do the obvious thing here". On a checkbox it ticks it.</p>`,
+  after:`<p>The box is ticked and the counter on the heading went to <code>[1/2]</code>. You get a counter by typing <code>[/]</code> or <code>[%]</code> on a heading.</p>`},
+]},
+{name:"Lists",steps:[
+ {start:"- milk\n- eggs⟦⟧",keys:"M-RET t e a",say:`<p>A line that starts with a dash and a space is a list item. <kbd>M-RET</kbd> does here what it does on a heading: the next one of the same kind.</p>`,
+  after:`<p>Three items.</p>`},
+ {keys:"M-up",say:`<p>The Meta-arrows work on items too.</p>`,after:`<p>Tea moved up.</p>`},
+ {keys:"M-right",say:`<p>Right indents the item under the one above it.</p>`,after:`<p>A sub-item of milk.</p>`},
+ {keys:"M-left",say:`<p>And left brings it back.</p>`,after:`<p>Top level again.</p>`},
+ {keys:"C-c - C-c -",say:`<p><kbd>C-c -</kbd> changes the bullet style of the whole list. Press it twice.</p>`,after:`<p>Dash, plus, then numbers. Org maintains the numbers from here on.</p>`},
+]},
+{name:"Tables grow as you type",steps:[
+ {start:"⟦⟧",keys:"| N a m e | D u e",say:`<p>A line that starts with a bar is a table row. Type it roughly; Org tidies it.</p>`,after:`<p>Two cells, no closing bar, no alignment yet.</p>`},
+ {keys:"C-c RET",say:`<p><kbd>C-c RET</kbd> draws a rule under this row and moves to a new one.</p>`,after:`<p>Aligned, ruled, and the cursor is in the first cell of a fresh row.</p>`},
+ {keys:"n e w s l e t t e r TAB",say:`<p>Type a value and press <kbd>TAB</kbd> to go to the next cell.</p>`,after:`<p>The column widened to fit.</p>`},
+ {keys:"F r i d a y TAB",say:`<p>Fill the second cell. <kbd>TAB</kbd> from the last cell makes a new row.</p>`,after:`<p>A new empty row. <kbd>S-TAB</kbd> goes back a cell, and <kbd>RET</kbd> goes down a row.</p>`},
+ {keys:"M-up",say:`<p>The Meta-arrows move rows and columns.</p>`,after:`<p>The empty row swapped places with the one above. <kbd>M-S-up</kbd> would delete it.</p>`},
+]},
+{name:"Names for the keys",steps:[
+ {say:`<p>Org has a few families of keys, and each family means one thing wherever you are.</p>
+<div class="tw"><table><tr><th>keys</th><th>say</th><th>what it does</th></tr>
+<tr><td><kbd>TAB</kbd></td><td>turn</td><td>fold and unfold a heading; next cell in a table</td></tr>
+<tr><td><kbd>S-TAB</kbd></td><td>turn everything</td><td>fold the whole file; previous cell in a table</td></tr>
+<tr><td><kbd>M-RET</kbd></td><td>the next one</td><td>new heading, list item or table row</td></tr>
+<tr><td><kbd>M-S-RET</kbd></td><td>the next one, to do</td><td>new TODO heading or checkbox item</td></tr>
+<tr><td><kbd>C-RET</kbd></td><td>after the content</td><td>new heading at the end of this entry</td></tr>
+<tr><td>Meta-arrows</td><td>move structure</td><td>subtree, item, row or column</td></tr>
+<tr><td>Shift-arrows</td><td>change a value</td><td>TODO state, priority, bullet style, a date</td></tr>
+<tr><td><kbd>C-c C-c</kbd></td><td>do the obvious thing</td><td>tick a box, align a table, apply a setting</td></tr></table></div>
+<p style="margin-top:12px"><kbd>C-c</kbd> is Org's prefix. The letter after it is usually the first letter of the command:</p>
+<div class="tw"><table><tr><th>key</th><th>say</th></tr>
+<tr><td><kbd>C-c C-t</kbd></td><td>TODO</td></tr>
+<tr><td><kbd>C-c C-s</kbd> <kbd>C-c C-d</kbd></td><td>schedule, deadline</td></tr>
+<tr><td><kbd>C-c C-l</kbd> <kbd>C-c C-o</kbd></td><td>link, open</td></tr>
+<tr><td><kbd>C-c C-n</kbd> <kbd>C-c C-p</kbd> <kbd>C-c C-u</kbd></td><td>next, previous, up a heading</td></tr>
+<tr><td><kbd>C-c C-w</kbd></td><td>where does this go: refile</td></tr>
+<tr><td><kbd>C-c C-e</kbd></td><td>export</td></tr>
+<tr><td><kbd>C-c -</kbd></td><td>the list key</td></tr>
+<tr><td><kbd>C-c ,</kbd></td><td>priority, and <kbd>C-c C-,</kbd> for blocks</td></tr>
+<tr><td><kbd>C-c ^</kbd></td><td>sort</td></tr>
+<tr><td><kbd>C-c .</kbd></td><td>a date</td></tr>
+<tr><td><kbd>C-x n s</kbd> <kbd>C-x n w</kbd></td><td>narrow to subtree, widen</td></tr></table></div>`},
+]},
+];
+/*ENGINE-END*/
+
+const ALL=STAGES.flatMap(s=>s.drills);
+const KEY='org-reps-v1';
+const store={data:{stars:{},sprint:0,all:false,tut:{}},
+  load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r)Object.assign(this.data,r);}catch(e){}},
+  save(){try{localStorage.setItem(KEY,JSON.stringify(this.data));}catch(e){}}};
+store.load();
+const $=id=>document.getElementById(id);
+const card=$('card');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kbds=ks=>ks.map(k=>'<kbd>'+esc(k)+'</kbd>').join(' ');
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const DOC='https://orgmode.org/manual/';
+const DOCS={edit:['Structure Editing','Structure-Editing'],cycle:['Global and local cycling','Global-and-local-cycling'],motion:['Motion','Motion'],todo:['Basic TODO Functionality','TODO-Basics'],prio:['Priorities','Priorities'],
+ lists:['Plain Lists','Plain-Lists'],checkboxes:['Checkboxes','Checkboxes'],emph:['Emphasis and Monospace','Emphasis-and-Monospace'],links:['Handling Links','Handling-Links'],blocks:['Structure Templates','Structure-Templates'],
+ tables:['Built-in Table Editor','Built_002din-Table-Editor'],dates:['Deadlines and Scheduling','Deadlines-and-Scheduling'],stamps:['Creating Timestamps','Creating-Timestamps'],tags:['Setting Tags','Setting-Tags'],refile:['Refile and Copy','Refile-and-Copy'],
+ archive:['Archiving','Archiving'],'export':['The Export Dispatcher','The-Export-Dispatcher'],sparse:['Sparse Trees','Sparse-Trees'],src:['Editing Source Code','Editing-Source-Code'],agenda:['Agenda Views','Agenda-Views'],head:['Headlines','Headlines'],input:['Headlines','Headlines']};
+const TUTDOC=['head','edit','cycle','todo','lists','tables','edit'];
+const docLink=k=>{const d=DOCS[k]||DOCS.input;return'<a class="link doc" href="'+DOC+d[1]+'.html" target="_blank" rel="noopener">Org manual: '+esc(d[0])+' ↗</a>';};
+const app={mode:'ladder',d:null,S:null,solved:false,peeked:false,tape:[],typed:[],misses:0,lastStars:0,flash:'',wipeArmed:false,missFlash:false,
+  sprint:{on:false,over:false,left:60,score:0,streak:0,count:0,timer:null,end:0},
+  tut:{li:0,si:0,idx:0,S:null,miss:false,end:false}};
+function unlocked(i){if(i===0||store.data.all)return true;if(!unlocked(i-1))return false;const p=STAGES[i-1].drills;return p.filter(d=>store.data.stars[d.id]).length>=Math.ceil(p.length*.6);}
+function load(d){app.d=d;app.solved=false;app.peeked=false;app.tape=[];app.typed=[];app.misses=0;app.S=d.recall?null:freshState(d);app.esc=0;}
+function firstOpen(si){const ds=STAGES[si].drills;return ds.find(d=>!store.data.stars[d.id])||ds[0];}
+function nextDrill(){const d=app.d,ds=STAGES[d.si].drills;
+  if(d.di+1<ds.length)return load(ds[d.di+1]);
+  if(d.si+1<STAGES.length&&unlocked(d.si+1))return load(STAGES[d.si+1].drills[0]);
+  load(firstOpen(d.si));}
+function sprintPick(){const p=ALL.filter(d=>unlocked(d.si)&&d!==app.d);load(p[Math.floor(Math.random()*p.length)]||ALL[0]);}
+function sprintReset(){const s=app.sprint;clearInterval(s.timer);Object.assign(s,{on:false,over:false,left:60,score:0,streak:0,count:0,timer:null});app.flash='';sprintPick();}
+function sprintStart(){const s=app.sprint;s.on=true;s.end=Date.now()+60000;
+  s.timer=setInterval(()=>{s.left=Math.max(0,Math.ceil((s.end-Date.now())/1000));
+    if(s.left<=0){clearInterval(s.timer);s.on=false;s.over=true;if(s.score>store.data.sprint){store.data.sprint=s.score;store.save();}}
+    render();},250);}
+function complete(){const d=app.d;let st;
+  if(d.recall)st=app.misses===0?3:app.misses===1?2:1;
+  else{const k=app.S.keys;st=k<=d.par?3:k<=Math.ceil(d.par*1.5)?2:1;}
+  if(app.peeked)st=Math.min(st,2);
+  app.lastStars=st;
+  if(app.mode==='sprint'){const s=app.sprint,gain=(st===3?150:100)+10*s.streak;s.score+=gain;s.streak++;s.count++;app.flash='+'+gain+'  '+d.keys.join(' ');sprintPick();return;}
+  app.solved=true;
+  if(st>(store.data.stars[d.id]||0)){store.data.stars[d.id]=st;store.save();}}
+function tutLoad(li,si){const T=app.tut;T.li=li;T.si=si;T.idx=0;T.miss=false;T.end=false;const st=TUTORIAL[li].steps[si];
+  if(st.start){const p=parse(st.start);T.S=newState(p.text,p.pt,p.mark,'org');}else if(si===0)T.S=null;app.esc=0;}
+function tripleEsc(k){app.esc=k==='ESC'?(app.esc||0)+1:0;if(app.esc>=3){app.esc=0;return true;}return false;}
+function tutKey(k){const T=app.tut,L=TUTORIAL[T.li],st=L.steps[T.si],keys=st.keys?st.keys.split(' '):[];
+  if(T.end){if(k==='RET'){app.mode='ladder';load(firstOpen(0));}return;}
+  const want=T.idx<keys.length?keys[T.idx]:null;
+  if(tripleEsc(k)){tutLoad(T.li,0);return;}
+  if(want){if(k===want){feed(T.S,k);T.idx++;T.miss=false;}else T.miss=true;return;}
+  if(k!=='RET')return;
+  if(T.si+1<L.steps.length)return tutLoad(T.li,T.si+1);
+  store.data.tut=store.data.tut||{};store.data.tut[T.li]=true;store.save();
+  if(T.li+1<TUTORIAL.length)tutLoad(T.li+1,0);else T.end=true;}
+function onKey(k){
+  if(app.mode==='tutorial'){tutKey(k);return;}
+  const sp=app.sprint,d=app.d,S=app.S;
+  if(app.mode==='sprint'&&sp.over){if(k==='RET')sprintReset();return;}
+  if(tripleEsc(k)){if(app.mode==='sprint'){sp.streak=0;app.flash='skipped  '+d.keys.join(' ');sprintPick();}else load(d);return;}
+  if(app.solved){if(k==='RET')nextDrill();return;}
+  if(app.mode==='sprint'&&!sp.on)sprintStart();
+  if(d.recall){app.typed.push(k);const i=app.typed.length-1;
+    if(d.keys[i]!==k){app.misses++;app.typed=[];app.missFlash=true;if(app.mode==='sprint')sp.streak=0;}
+    else if(app.typed.length===d.keys.length)complete();
+    return;}
+  app.tape.push(k);feed(S,k);
+  if(isSolved(S,d))complete();}
+
+function cells(text,cls,H){let out='',open=false;
+  for(let ls=0;ls>=0&&ls<=text.length;){const le=lineEnd(text,ls);
+    if(!(H&&H.hid.has(ls))){out+='<div class="ln">';for(let i=ls;i<le;i++){const k=(cls[i]||'').trim(),c=text[i];out+=k?'<span class="'+k+'">'+esc(c)+'</span>':esc(c);}
+      if(H&&H.ell.has(ls))out+='<span class="ell">...</span>';out+='<span class="'+(cls[le]||'').trim()+'"> </span></div>';}
+    if(le>=text.length)break;ls=le+1;}
+  return out;}
+function bufHTML(E){const cls=[];const add=(a,b,c)=>{for(let i=a;i<b;i++)cls[i]=(cls[i]||'')+' '+c;};
+  if(E.active&&E.mark!=null)add(Math.min(E.pt,E.mark),Math.max(E.pt,E.mark),'sel');
+  const ms=E.isearch&&!E.isearch.fail?E.isearch.ms:E.qr?E.qr.ms:null;if(ms)add(ms[0],ms[1],'hit');
+  for(const h of headings(E.text))add(h.ls,lineEnd(E.text,h.ls),'h'+Math.min(h.lv,3));
+  cls[E.pt]=(cls[E.pt]||'')+' cur';return cells(E.text,cls,E.folds.length?hiddenMap(E):null);}
+function goalHTML(d){
+  if(d.goalVis!==undefined)return d.goalVis.split('\n').map(l=>{const m=/^(.*?)(\.\.\.)?$/.exec(l),lv=/^(\*+) /.exec(l);return'<div class="ln">'+(lv?'<span class="h'+Math.min(lv[1].length,3)+'">'+esc(m[1])+'</span>':esc(m[1]))+(m[2]?'<span class="ell">...</span>':'')+' </div>';}).join('');
+  const cls=[];for(const h of headings(d.goalText))for(let i=h.ls;i<lineEnd(d.goalText,h.ls);i++)cls[i]='h'+Math.min(h.lv,3);
+  if(d.goalPt!==undefined)cls[d.goalPt]=(cls[d.goalPt]||'')+' cur';return cells(d.goalText,cls,null);}
+function echo(E){
+  if(E.mini)return E.mini.prompt+E.mini.buf+'▏';
+  if(E.isearch)return(E.isearch.fail?'Failing ':'')+'I-search'+(E.isearch.dir<0?' backward':'')+': '+E.isearch.str+'▏';
+  if(E.qr)return'Query replacing '+E.qr.from+' with '+E.qr.to+': (y, n, ! or q)';
+  let s='';if(E.arg)s+='C-u'+(E.arg.neg?' -':'')+(E.arg.raw?' '+E.arg.raw:'')+' ';
+  if(E.pending)s+=E.pending+'-';
+  if(s)return s;
+  if(E.msg)return E.msg;
+  if(E.macro.rec)return'Defining kbd macro...';
+  return'';}
+function paneHTML(E,right){
+  return'<div class="buf">'+bufHTML(E)+'</div><div class="modeline"><span>-:'+(E.dirty?'**':'--')+'</span><span>notes.org</span><span>(Org)</span><span class="right">'+right+'</span></div><div class="echo">'+(esc(echo(E))||'&nbsp;')+'</div>';}
+function tutNav(){const done=store.data.tut||{};
+  return TUTORIAL.map((L,li)=>'<div class="stage'+(app.tut.li===li&&!app.tut.end?' on':'')+'"><button class="stage-h" data-l="'+li+'"><span>'+(li+1)+'. '+esc(L.name)+'</span><span class="ok">'+(done[li]?'✓':'')+'</span></button></div>').join('');}
+function renderStages(){
+  $('stages').innerHTML=app.mode==='tutorial'?tutNav():STAGES.map((st,si)=>{const open=unlocked(si),done=st.drills.filter(d=>store.data.stars[d.id]).length,on=app.mode==='ladder'&&app.d.si===si;
+    const dots=st.drills.map(d=>{const n=store.data.stars[d.id]||0;return'<button class="dot s'+n+(app.mode==='ladder'&&app.d===d?' here':'')+'" data-d="'+si+','+d.di+'" title="'+esc(d.task)+'" aria-label="Drill '+(d.di+1)+', '+n+' stars"'+(open?'':' disabled')+'>'+(n?n:'')+'</button>';}).join('');
+    return'<div class="stage'+(on?' on':'')+(open?'':' locked')+'"><button class="stage-h" data-s="'+si+'"'+(open?'':' disabled')+'><span>'+(si+1)+'. '+esc(st.name)+'</span><span>'+done+'/'+st.drills.length+'</span></button><div class="dots">'+dots+'</div>'+(open?'':'<div class="lockmsg">Clear 60% of the previous stage</div>')+'</div>';}).join('');
+  const total=ALL.length*3,got=ALL.reduce((a,d)=>a+(store.data.stars[d.id]||0),0),f=got/total;
+  $('rank').innerHTML='<b>'+(f<.25?'Counting stars':f<.5?'Folding and unfolding':f<.8?'Thinks in outlines':'Lives in Org')+'</b>';
+  $('starcount').textContent='★ '+got+'/'+total;
+  $('unlock').textContent=store.data.all?'Re-lock stages':'Unlock all stages';
+  $('wipe').textContent=app.wipeArmed?'Click again to confirm':'Reset progress';}
+const HINT='<div class="focus-hint">Click here to focus, then type.</div>';
+function renderTut(){const T=app.tut;
+  if(T.end){card.innerHTML='<div class="eyebrow"><span>Tutorial complete</span></div><h2 class="task">TAB folds. Meta-Return makes the next one. Meta-arrows move structure, Shift-arrows change values, and C-c C-c does the obvious thing.</h2><div class="next">Press <kbd>RET</kbd> to start the Ladder.</div>'+HINT;return;}
+  const L=TUTORIAL[T.li],st=L.steps[T.si],keys=st.keys?st.keys.split(' '):[],done=T.idx>=keys.length,S=T.S;
+  let h='<div class="eyebrow"><span>Lesson '+(T.li+1)+' of '+TUTORIAL.length+' · '+esc(L.name)+'</span><span>step '+(T.si+1)+' of '+L.steps.length+'</span></div>';
+  h+='<div class="say">'+st.say+'</div>';
+  if(S)h+='<section class="pane">'+paneHTML(S,'')+'</section>';
+  if(keys.length)h+='<div class="prompt"><span class="lab">'+(done?'Pressed':'Press')+'</span>'+keys.map((k,i)=>'<kbd class="'+(i<T.idx?'hit':i===T.idx?'nextk':'')+'">'+esc(k)+'</kbd>').join('')+(T.miss?'<span class="misskey">Not that key.</span>':'')+'</div>';
+  if(done){if(st.after)h+='<div class="say after">'+st.after+'</div>';h+='<div class="next"><kbd>RET</kbd> continue · <kbd>ESC</kbd> three times restarts the lesson</div>';}
+  card.innerHTML=h+'<div class="next">'+docLink(TUTDOC[T.li])+'</div>'+HINT;}
+function render(){
+  const d=app.d,S=app.S,sp=app.sprint,sprint=app.mode==='sprint';
+  $('mTut').setAttribute('aria-pressed',app.mode==='tutorial');$('mLadder').setAttribute('aria-pressed',app.mode==='ladder');$('mSprint').setAttribute('aria-pressed',sprint);
+  renderStages();
+  if(app.mode==='tutorial'){renderTut();return;}
+  if(sprint&&sp.over){card.innerHTML='<div class="eyebrow"><span>Sprint over</span><span>best '+Math.max(store.data.sprint,sp.score)+'</span></div><div class="big">'+sp.score+'</div><p class="task">'+sp.count+' drills in 60 seconds.</p><div class="next">Press <kbd>RET</kbd> to go again.</div>'+HINT;return;}
+  const st=STAGES[d.si];let h='';
+  if(sprint)h+='<div class="eyebrow"><span>'+(sp.on?'':'Starts on your first key · ')+esc(st.name)+'</span><span>'+sp.left+'s · score '+sp.score+' · streak '+sp.streak+' · best '+store.data.sprint+'</span></div>';
+  else h+='<div class="eyebrow"><span>Stage '+(d.si+1)+' · '+esc(st.name)+'</span><span>drill '+(d.di+1)+' of '+st.drills.length+(store.data.stars[d.id]?' · best '+starStr(store.data.stars[d.id]):'')+'</span></div>';
+  h+='<h2 class="task">'+esc(d.task)+'</h2><div class="chips">';
+  if(app.peeked||app.solved)h+='<span class="chip hx"><span class="lab">keys</span>'+kbds(d.keys)+'</span>';
+  else if(!sprint)h+='<button class="link" id="peek">Show the keys (caps this drill at ★★)</button>';
+  h+=docLink(d.doc)+'</div>';
+  if(app.peeked&&!app.solved&&d.mn)h+='<p class="mn"><b>Mnemonic</b> '+esc(d.mn)+'</p>';
+  if(d.recall){h+='<div class="recall'+(app.missFlash?' miss':'')+'">'+(app.solved?kbds(d.keys):app.typed.length?kbds(app.typed):'<span class="none">'+(app.missFlash?'Not that. Try again.':'Type the chord.')+'</span>')+'</div>';app.missFlash=false;}
+  else{const over=S.keys>d.par;
+    h+='<div class="panes"><section class="pane"><h3>Buffer</h3>'+paneHTML(S,'<span class="'+(over?'over':'')+'">'+S.keys+' keys</span> · par '+d.par)+'</section><section class="pane"><h3>Target</h3><div class="buf goal">'+goalHTML(d)+'</div></section></div>';
+    h+='<div class="tape">'+(app.tape.length?kbds(app.tape.slice(-28)):'<span class="none">Keys you press show up here.</span>')+'</div>';}
+  if(sprint)h+='<div class="flash">'+esc(app.flash)+'</div>';
+  if(app.solved){const k=d.recall?null:S.keys;
+    h+='<div class="result"><div class="head"><span class="stars">'+starStr(app.lastStars)+'</span><span>'+(d.recall?(app.misses?app.misses+' miss'+(app.misses>1?'es':''):'first try'):k+' keys, par '+d.par+(k<d.par?' (under par)':''))+'</span></div><p class="why">'+esc(d.why)+'</p>'+(d.mn?'<p class="mn"><b>Mnemonic</b> '+esc(d.mn)+'</p>':'')+'<div class="next"><kbd>RET</kbd> next · <kbd>ESC</kbd> three times to retry</div></div>';}
+  card.innerHTML=h+HINT;}
+const CODE={Semicolon:';:',Period:'.>',Comma:',<',Backquote:'`~',Minus:'-_',Equal:'=+',Slash:'/?',Quote:'\'"',BracketLeft:'[{',BracketRight:']}',Backslash:'\\|'};
+function token(e){
+  if(e.metaKey)return null;const k=e.key,c=e.code;
+  if(k==='Shift'||k==='Alt'||k==='Control'||k==='Meta'||k==='CapsLock')return null;
+  const mods=(e.ctrlKey?'C-':'')+(e.altKey?'M-':'')+(e.shiftKey?'S-':'');
+  if(k==='ArrowLeft'||k==='ArrowRight'||k==='ArrowUp'||k==='ArrowDown')return mods+k.slice(5).toLowerCase();
+  if(k==='Enter')return mods+'RET';
+  if(k==='Tab')return e.shiftKey?'S-TAB':'TAB';
+  if(e.ctrlKey||e.altKey){let b=null;
+    if(/^Key[A-Z]$/.test(c))b=c[3].toLowerCase();
+    else if(/^Digit\d$/.test(c))b=e.shiftKey?')!@#$%^&*('[+c[5]]:c[5];
+    else if(CODE[c])b=CODE[c][e.shiftKey?1:0];
+    else if(c==='Space')b='SPC';else if(c==='Backspace')b='DEL';
+    if(!b)return null;
+    if(e.ctrlKey&&!e.altKey){if(b==='[')return'ESC';if(b==='@')return'C-SPC';if(b==='DEL')return e.shiftKey?'C-S-backspace':'M-DEL';}
+    return(e.ctrlKey?'C-':'')+(e.altKey?'M-':'')+b;}
+  if(k==='Escape')return'ESC';if(k==='Backspace')return'DEL';if(k===' ')return'SPC';
+  if(k==='F3'||k==='F4')return k;
+  if(k.length===1)return k;return null;}
+card.addEventListener('keydown',e=>{const k=token(e);if(!k)return;e.preventDefault();onKey(k);render();});
+card.addEventListener('click',e=>{if(e.target.id==='peek'){app.peeked=true;render();}card.focus({preventScroll:true});});
+$('mTut').addEventListener('click',()=>{clearInterval(app.sprint.timer);app.mode='tutorial';const done=store.data.tut||{};const li=TUTORIAL.findIndex((L,i)=>!done[i]);tutLoad(li<0?0:li,0);render();card.focus({preventScroll:true});});
+$('stages').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.l!==undefined){tutLoad(+b.dataset.l,0);render();card.focus({preventScroll:true});return;}
+  if(app.mode==='sprint'){clearInterval(app.sprint.timer);app.mode='ladder';}
+  if(b.dataset.d){const[si,di]=b.dataset.d.split(',').map(Number);load(STAGES[si].drills[di]);}else load(firstOpen(+b.dataset.s));
+  render();card.focus({preventScroll:true});});
+$('mLadder').addEventListener('click',()=>{clearInterval(app.sprint.timer);app.mode='ladder';load(firstOpen(app.d.si));render();card.focus({preventScroll:true});});
+$('mSprint').addEventListener('click',()=>{app.mode='sprint';sprintReset();render();card.focus({preventScroll:true});});
+$('unlock').addEventListener('click',()=>{store.data.all=!store.data.all;store.save();render();});
+$('wipe').addEventListener('click',()=>{if(!app.wipeArmed){app.wipeArmed=true;render();return;}
+  app.wipeArmed=false;store.data={stars:{},sprint:0,all:false,tut:{}};store.save();load(ALL[0]);render();});
+(function start(){let si=0;for(let i=0;i<STAGES.length;i++)if(unlocked(i)&&STAGES[i].drills.some(d=>!store.data.stars[d.id])){si=i;break;}
+  load(firstOpen(si));
+  const fresh=!Object.keys(store.data.stars).length&&!Object.keys(store.data.tut||{}).length;
+  if(fresh){app.mode='tutorial';tutLoad(0,0);}
+  render();card.focus({preventScroll:true});})();
+
+</script>
+</body>
+</html>

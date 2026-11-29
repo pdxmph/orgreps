@@ -1,0 +1,7 @@
+{
+  "name": "orgreps",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "orgreps.puddingtime.net", "custom_domain": true }],
+  "workers_dev": false
+}
