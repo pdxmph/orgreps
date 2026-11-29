@@ -4,7 +4,7 @@ Live at https://orgreps.puddingtime.net (Cloudflare Worker `orgreps`, static ass
 
 ## What this is
 
-`public/index.html` is the whole site. One self-contained file: markup, CSS and JavaScript inline. No build step, no backend, no framework, no analytics.
+`public/index.html` is the whole site. One self-contained file: markup, CSS and JavaScript inline. No build step, no backend, no framework. Analytics is NeatStats (see Storage and privacy).
 
 ## Requirements
 
@@ -19,11 +19,12 @@ Live at https://orgreps.puddingtime.net (Cloudflare Worker `orgreps`, static ass
 - Outbound links go to `orgmode.org/manual/` and open in a new tab.
 
 `public/_headers` sets this Content-Security-Policy (keep it in step with any new external request):
-`default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com`
+`default-src 'self'; script-src 'unsafe-inline' https://neatstats.net; connect-src https://neatstats.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com`
 
 ## Storage and privacy
 
-- Progress (stars, sprint best, tutorial ticks) is kept in the visitor's browser under the `localStorage` key `org-reps-v1`. Nothing is sent anywhere. No cookies.
+- Progress (stars, sprint best, tutorial ticks) is kept in the visitor's browser under the `localStorage` key `org-reps-v1`. Nothing else is sent anywhere. No cookies.
+- NeatStats counts visits: `<head>` loads `https://neatstats.net/view.js`, which posts the page URL and referrer to `neatstats.net/view` with no cookies, and sends nothing when the browser has Do Not Track or Global Privacy Control on. Visiting the site with `#neatstats-ignore` stops counting your own visits from that browser (`#neatstats-count` undoes it). The CSP allows `neatstats.net` in `script-src` and `connect-src`; keep both, or the script is blocked and nothing is counted.
 
 ## Keyboard behaviour to keep in mind
 
@@ -36,7 +37,7 @@ Live at https://orgreps.puddingtime.net (Cloudflare Worker `orgreps`, static ass
 - Domain: orgreps.puddingtime.net.
 - Favicon (`public/favicon.svg`, `public/apple-touch-icon.png`) and Open Graph image (`public/og.png`, 1200×630); `og:url` and `og:image` set.
 - Footer credits Mike Hall, MIT licence (`LICENSE`), and links the source repo.
-- Not done: NeatStats. Helix Reps carries a `neatstats_verification` tag; Org Reps has none until the site is registered there and its own code is added to `<head>`.
+- NeatStats script in `<head>`. No `neatstats_verification` tag yet (Helix Reps has one); add it if NeatStats asks to verify the domain.
 
 ## Editing later
 
