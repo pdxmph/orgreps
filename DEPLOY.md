@@ -16,7 +16,7 @@ Live at https://orgreps.puddingtime.net (Cloudflare Worker `orgreps`, static ass
 ## External requests
 
 - Google Fonts only (`fonts.googleapis.com`, `fonts.gstatic.com`) for IBM Plex Sans and IBM Plex Mono. The page falls back to system fonts if they are blocked. To remove the dependency, self-host the two families and replace the `<link>` in `<head>` with local `@font-face` rules.
-- Outbound links go to `orgmode.org/manual/` and open in a new tab.
+- Outbound links go to `orgmode.org/manual/` and, under the header, to Organum (`organum.puddingtime.net`); both open in a new tab.
 
 `public/_headers` sets this Content-Security-Policy (keep it in step with any new external request):
 `default-src 'self'; script-src 'unsafe-inline' https://neatstats.net; connect-src https://neatstats.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com`
@@ -62,4 +62,5 @@ Workers Builds watches `pdxmph/orgreps` on `main` and runs `npx wrangler deploy`
 
 - `tests/footer-layout.mjs` checks the footer's three rows (hints and buttons; key notes; credit and copyright under a hairline) at 1280, 1000 and 390px in headless Chromium. It needs Playwright; point `PLAYWRIGHT` at its `index.mjs` and `CHROME` at a Chromium binary if they aren't resolvable.
 - `tests/drills.mjs` runs every drill's `sol` through the emulator under Node and fails if any drill is left unsolved: `node tests/drills.mjs`.
+- `tests/organum-link.mjs` checks the header links to Organum: `node tests/organum-link.mjs`.
 - `tests/` is outside `public/`, so it is never deployed.
